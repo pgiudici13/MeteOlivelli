@@ -1,5 +1,7 @@
 # Frontend — stato e verifiche
 
+> **30 novembre 2026, modifica locale:** i grafici e i relativi PDF includono i campioni `synthetic` con segni distinti e legenda; per ogni fascia una media usa le misure fisiche se presenti, altrimenti quelle sintetiche. Cronologia, ultime misure, statistiche, record e previsioni continuano a escludere i sintetici. I 45 campioni Open-Meteo sono modellistici e non sono osservazioni. Browser locale con API reale: visualizzati cinque punti modellistici nella vista 14 giorni. Pubblicazione ancora da verificare.
+
 > **17 novembre 2026:** i grafici uniscono le finestre per ora di acquisizione e di misura, deduplicando gli eventi; Auto include le misure storiche datate. La cronologia è aperta inizialmente. Su richiesta dell'utente 141 orari nel database sono approssimati e non etichettati automaticamente: 113 derivano dall'acquisizione PC, 27 dal contatore e uno dalla ricezione dopo reset. Build, lint, 193 test frontend e browser locale con API reale verificati prima della richiesta di non eseguire ulteriori verifiche; rilascio da completare.
 
 ## Bordi — 4 novembre 2026

@@ -32,6 +32,11 @@ export function stationMeasurements(rows: Measurement[]): Measurement[] {
   return rows.filter(row => row.acquisition_kind === 'live' || row.acquisition_kind === 'historical')
 }
 
+/** Per i soli grafici sono ammessi anche punti modellistici identificati. */
+export function chartMeasurements(rows: Measurement[]): Measurement[] {
+  return rows.filter(row => row.acquisition_kind === 'live' || row.acquisition_kind === 'historical' || row.acquisition_kind === 'synthetic')
+}
+
 /** Cronologia pubblica delle misure reali, con provenienza manuale disponibile per l'etichetta. */
 export function publicHistoryMeasurements(rows: Measurement[]): Measurement[] {
   return rows.filter(row => row.acquisition_kind === 'live' || row.acquisition_kind === 'historical')

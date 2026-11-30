@@ -31,7 +31,7 @@ const row = (number = 1, overrides = {}) => {
 const page = (items = [], next_cursor = null, time_basis = 'captured_at') => ({ items, next_cursor, until: '2026-10-22T12:00:00.000Z', time_basis })
 const signal = () => new AbortController().signal
 
-test('dashboard e PDF escludono campioni sintetici e provenienza non specificata', async () => {
+test('grafici e PDF includono sintetici distinti, altre viste conservano solo misure fisiche', async () => {
   const live = row(1, { acquisition_kind: 'live' })
   const historical = row(2, { acquisition_kind: 'historical', captured_at: null })
   const synthetic = row(3, { acquisition_kind: 'synthetic' })
@@ -45,11 +45,11 @@ test('dashboard e PDF escludono campioni sintetici e provenienza non specificata
   const feed = createWeatherFeed('24h', value => { state = value }, async params => page(params.get('view') === 'latest' ? [synthetic] : [live, synthetic, unknown], null, params.get('basis') ?? 'captured_at'))
   await feed.refresh()
   assert.equal(state.latest, null)
-  assert.deepEqual(state.history.map(item => item.ingestion_id), [live.ingestion_id])
+  assert.deepEqual(state.history.map(item => item.ingestion_id), [live.ingestion_id, synthetic.ingestion_id])
   feed.stop()
   const reader = async params => params.get('view') === 'latest' ? page([synthetic]) : page([live, synthetic, unknown], null, params.get('basis'))
   const chart = await readFreshChartData('24h', signal(), reader)
-  assert.deepEqual(chart.rows.map(item => item.ingestion_id), [live.ingestion_id])
+  assert.deepEqual(chart.rows.map(item => item.ingestion_id), [live.ingestion_id, synthetic.ingestion_id])
   const pdf = await createFreshHistoryPdf(signal(), async () => page([live, historical, synthetic, unknown]), async () => new Blob(['pdf']))
   assert.deepEqual(pdf.rows.map(item => item.ingestion_id).sort(), [live.ingestion_id, historical.ingestion_id].sort())
 })
@@ -259,7 +259,7 @@ test('PDF grafico: usa le serie e le finestre della UI senza interpolare i vuoti
   assert.equal(chart.pointCount, 4)
   assert.equal(chart.sampleCount, 4)
   assert.match(chart.svg, /Temperatura · °C · 24 ore/)
-  assert.equal((chart.svg.match(/stroke="#A5481A"/g) ?? []).length, 2)
+  assert.equal((chart.svg.match(/<path d="M [^"]+" fill="none" stroke="#A5481A"/g) ?? []).length, 2)
   assert.doesNotMatch(chart.svg, /NaN|undefined/)
   const averageRows = [
     row(1, { captured_at: '2026-10-20T10:00:00.000Z' }),
@@ -278,17 +278,17 @@ test('PDF grafici: provenienza esatta delle serie sintetiche, storiche e miste',
     row(1, { acquisition_kind: 'synthetic', captured_at: '2026-10-20T10:00:00.000Z' }),
     row(2, { acquisition_kind: 'synthetic', captured_at: '2026-10-21T10:00:00.000Z' }),
   ], 'temperature_c', '7g', until)
-  assert.equal(synthetic.provenance, 'sintetica')
+  assert.equal(synthetic.provenance, 'modellistica / sintetica (Open-Meteo per la ricostruzione)')
 
   const mixed = buildPdfChart([
     row(1, { acquisition_kind: 'historical', captured_at: '2026-10-20T10:00:00.000Z' }),
     row(2, { acquisition_kind: 'synthetic', captured_at: '2026-10-21T10:00:00.000Z' }),
   ], 'temperature_c', '7g', until)
-  assert.equal(mixed.provenance, 'stazione (storico) e sintetica')
+  assert.equal(mixed.provenance, 'stazione (storico) e modellistica / sintetica (Open-Meteo per la ricostruzione)')
   const document = buildGraphsDocument([
     row(1, { acquisition_kind: 'synthetic', captured_at: '2026-10-21T10:00:00.000Z' }),
   ], '24h', until, new Date(until))
-  assert.ok(document.content.some(item => item.stack?.some(child => child.text === 'Provenienza dei campioni tracciati: sintetica.')))
+  assert.ok(document.content.some(item => item.stack?.some(child => child.text === 'Provenienza dei campioni tracciati: modellistica / sintetica (Open-Meteo per la ricostruzione).')))
 })
 
 test('PDF grafici: punti, minimi, massimi e aggregazioni corrispondono alla UI in ogni periodo', () => {
@@ -861,12 +861,27 @@ test('Auto: fasce e sette giornate rispettano il cambio ora Europe/Rome', () => 
   assert.equal(chart.timeline.end - chart.timeline.start, 169 * 3600000)
   assert.equal(chart.segments.flat().at(-1).label.includes('Sera'), true)
 })
-test('Auto: una misura singola ha spazio e le medie vere non includono sintetici', () => {
+test('Auto: una misura singola ha spazio e include serie modellistiche con provenienza', () => {
   const only = prepareChart([row()], 'temperature_c', 'auto', '2026-10-22T20:00:00Z')
   assert.equal(only.timeline.end - only.timeline.start, 3600000)
   const mixed = prepareChart([row(1, { acquisition_kind: 'synthetic', captured_at: '2026-10-01T10:00:00Z', temperature_c: 999 }), row(2, { acquisition_kind: 'live', captured_at: '2026-10-22T10:00:00Z', temperature_c: 20 })], 'temperature_c', 'auto', '2026-10-22T20:00:00Z')
-  assert.equal(mixed.averaged, false)
+  assert.equal(mixed.averaged, true)
   assert.deepEqual(mixed.segments.flat().map(point => point.value), [20])
+})
+
+test('grafici: medie fisiche hanno priorità, stime esplicite e PDF tracciato', () => {
+  const synthetic = row(1, { acquisition_kind: 'synthetic', captured_at: '2026-10-21T10:00:00Z', measured_at: null, temperature_c: 10 })
+  const physical = row(2, { acquisition_kind: 'live', captured_at: '2026-10-22T10:00:00Z', measured_at: null, temperature_c: 20 })
+  const syntheticSameDay = row(3, { acquisition_kind: 'synthetic', captured_at: '2026-10-22T11:00:00Z', measured_at: null, temperature_c: 90 })
+  const rows = [synthetic, physical, syntheticSameDay]
+  const chart = prepareChart(rows, 'temperature_c', '7g', '2026-10-22T20:00:00Z')
+  const points = chart.segments.flat()
+  assert.deepEqual(points.map(point => point.value), [10, 20])
+  assert.match(points[0].label, /modellistic/)
+  assert.equal(points[1].sources.synthetic, 0)
+  const pdf = buildPdfChart(rows, 'temperature_c', '7g', '2026-10-22T20:00:00Z')
+  assert.match(pdf.provenance, /modellistica/)
+  assert.match(pdf.svg, /stroke-dasharray="5 4"/)
 })
 
 test('7, 14 e 30 giorni mostrano una media al giorno limitata alle 09:00–18:00 locali', () => {

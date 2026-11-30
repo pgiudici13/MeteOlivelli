@@ -93,6 +93,8 @@ button:disabled { cursor: default; opacity: .68; }
 .chart-gridline { stroke: var(--gridline); stroke-width: 1; }
 .chart-line { stroke: var(--tone); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; fill: none; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--tone) 30%, transparent)); }
 .chart-point { fill: var(--tone); stroke: var(--chart-bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.chart-line-estimate { stroke-dasharray: 5 4; }
+.chart-point-estimate { fill: var(--chart-bg); stroke: var(--tone); stroke-width: 2; }
 .chart-area { stroke: none; }
 .chart-empty { min-height: 185px; display: grid; align-content: center; font-size: 13px; color: var(--secondary); }
 .chart > .small { margin-top: auto; }

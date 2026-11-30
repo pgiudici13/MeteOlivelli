@@ -281,7 +281,7 @@ function App() {
           <p className="instrument-time">{translate(!latestLoaded ? 'Connessione alle misure…' : latestError ? 'Aggiornamento non riuscito · eventuale valore conservato' : latest ? latest.entry_method === 'manual' ? `Inserita manualmente · misurata ${formatTime(latest.measured_at)}` : `Acquisizione PC · ${formatTime(latest.captured_at)}` : 'La prima misura della stazione non è ancora arrivata')}</p>
           {translate(nextExpectedMeasurement && Number.isFinite(nextExpectedMeasurement.getTime()) && <p className="next-measurement-note">{translate(`Prossima misurazione attesa: ${new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(nextExpectedMeasurement)} · cadenza di 3 ore`)}</p>)}
           <HistoryChart shareable={false} period={period} until={data.windowUntil} customRange={customRange} metric={metrics[0]} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />
-          <div className="instrument-footer"><span><span className="signal-mark" aria-hidden="true" />{translate(" Osservazioni · ")}{translate(periods.find(item => item.value === period)?.label)}</span><a href="#history-title">{translate("Cambia periodo ↗")}</a></div>
+          <div className="instrument-footer"><span><span className="signal-mark" aria-hidden="true" />{translate(" Grafico · ")}{translate(periods.find(item => item.value === period)?.label)}</span><a href="#history-title">{translate("Cambia periodo ↗")}</a></div>
         </section></Reveal>
       </div>
       <SkyErrorBoundary><Suspense fallback={null}><WeatherScene /></Suspense></SkyErrorBoundary>
@@ -329,7 +329,7 @@ function App() {
       <Reveal><section className="panel history-section" aria-labelledby="history-title">
         <p className="eyebrow section-index">{translate("02 / Archivio della stazione")}</p>
         <h2 id="history-title">{translate("Andamento delle misure")}</h2>
-        <p className="secondary">{translate(rows.length ? `${rows.length} misurazioni nel periodo scelto.` : 'Esplora come sono cambiate le misure nel tempo.')}{translate(" Orari locali italiani.")}</p>
+        <p className="secondary">{translate(rows.length ? `${rows.length} campioni caricati.` : 'Esplora come sono cambiate le misure nel tempo.')}{translate(" Orari locali italiani.")}</p>
         <div className="period-picker" role="group" aria-label={translate("Periodo dello storico")}>{translate(periods.map(item => <button key={item.value} aria-pressed={!customRange && period === item.value} onClick={() => { setPeriod(item.value); setCustomRange(null); setCustomError('') }}>{translate(item.label)}</button>))}</div>
         <details className="custom-period-disclosure">
           <summary>{translate("Intervallo personalizzato")} <span aria-hidden="true" className="disclosure-chevron">⌄</span></summary>
@@ -353,10 +353,11 @@ function App() {
         </label>
         <p className="small">{translate("La scelta viene ricordata solo su questo dispositivo. Tutti e tre i grafici restano disponibili.")}</p>
         <div className="chart-grid" aria-busy={historyLoading}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
-        <p className="small">{translate("Le linee rappresentano misure effettive o medie dei campioni disponibili, mai valori inventati.")}</p>
+        <p className="small">{translate("Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.")}</p>
         <details className="chart-methodology"><summary>{translate("Come leggere i grafici e le medie")}</summary>
           <p>{translate("La vista di 24 ore mostra tutti i campioni. Le viste da 7, 14 e 30 giorni mostrano medie giornaliere dei campioni validi acquisiti fra le 09:00 e le 18:00 (Europe/Rome).")}</p>
           <p>{translate("In Auto, lo storico breve mostra i campioni originali; oltre 7 giorni mostra le medie per fascia dell’ultima settimana disponibile. Un intervallo personalizzato e la cronologia mostrano i campioni originali.")}</p>
+          <p>{translate("Nelle medie di ciascuna fascia si usano le misure della stazione quando disponibili; altrimenti si possono usare dati modellistici. I dati modellistici non entrano nelle statistiche o nei record della stazione.")}</p>
           <p>{translate("Misure assenti o indicate come «probabili errate» interrompono il tracciato. Rimangono consultabili nella cronologia.")}</p>
         </details>
       </section></Reveal>

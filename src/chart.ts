@@ -55,6 +55,9 @@ export interface ChartPoint { id: string; time: number; value: number; count: nu
 function sourceCounts(row: Measurement): ChartSourceCounts {
   return { live: row.acquisition_kind === 'live' ? 1 : 0, historical: row.acquisition_kind === 'historical' ? 1 : 0, synthetic: row.acquisition_kind === 'synthetic' ? 1 : 0, unknown: row.acquisition_kind === undefined ? 1 : 0 }
 }
+function sampleLabel(row: Measurement) {
+  return `${formatTime(observationTime(row))}${row.acquisition_kind === 'synthetic' ? ' · dato modellistico / sintetico' : row.measured_at ? '' : ' · acquisizione PC'}`
+}
 
 /** I punti medi sono derivati per il grafico: non diventano eventi nella cronologia. */
 export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMode, until: string, customRange?: { start: number; end: number }, locale = getLocale()) {
@@ -65,21 +68,19 @@ export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMod
       return time && Date.parse(time) >= customRange.start && Date.parse(time) <= customRange.end
     })
     const segments = chartSegments(selected, metric).map(segment => segment.map(row => ({
-      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: `${formatTime(observationTime(row))}${row.measured_at ? '' : ' · acquisizione PC'}`, sources: sourceCounts(row),
+      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: sampleLabel(row), sources: sourceCounts(row),
     })))
     const duration = customRange.end - customRange.start
     return { segments, timeline: chartTimeline(duration <= 2 * 24 * hour ? '24h' : '7g', until, customRange, locale), averaged: false, note: 'Intervallo personalizzato · campioni originali' }
   }
   const candidates = rows.filter(row => observationTime(row) !== null)
-  const dated = mode === 'auto' && candidates.some(row => row.acquisition_kind === 'live')
-    ? candidates.filter(row => row.acquisition_kind === 'live' || row.acquisition_kind === 'historical')
-    : candidates
+  const dated = candidates
   const first = dated.length ? Date.parse(observationTime(dated[0])!) : Date.parse(until)
   const last = dated.length ? Date.parse(observationTime(dated[dated.length - 1])!) : Date.parse(until)
   const averaged = mode === 'auto' ? last - first > 7 * 24 * hour : mode !== '24h'
   if (!averaged) {
     const segments = chartSegments(dated, metric).map(segment => segment.map(row => ({
-      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: `${formatTime(observationTime(row))}${row.measured_at ? '' : ' · acquisizione PC'}`, sources: sourceCounts(row),
+      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: sampleLabel(row), sources: sourceCounts(row),
     })))
     const span = Math.max(last - first, hour)
     const range = mode === 'auto' && dated.length ? { start: last - span, end: last } : undefined
@@ -97,6 +98,16 @@ export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMod
     return time >= start && time < end
   })
   const buckets = new Map<string, { sum: number; count: number; sources: ChartSourceCounts }>()
+  const addToBucket = (key: string, row: Measurement) => {
+    let bucket = buckets.get(key) ?? { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
+    const physical = row.acquisition_kind === 'live' || row.acquisition_kind === 'historical'
+    if (row.acquisition_kind === 'synthetic' && bucket.sources.live + bucket.sources.historical > 0) return
+    if (physical && bucket.sources.synthetic > 0) bucket = { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
+    bucket.sum += row[metric] as number
+    bucket.count++
+    for (const [kind, count] of Object.entries(sourceCounts(row)) as [ChartSource, number][]) bucket.sources[kind] += count
+    buckets.set(key, bucket)
+  }
   for (const row of selected) {
     const time = Date.parse(observationTime(row)!)
     if (row[metric] === null || isSuspect(row, metric)) continue
@@ -106,18 +117,10 @@ export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMod
     if (mode === 'auto') {
       const band = localHour < 12 ? 0 : localHour < 17 ? 1 : 2
       const key = `${local.year}-${local.month}-${local.day}/${band}`
-      const bucket = buckets.get(key) ?? { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
-      bucket.sum += row[metric] as number
-      bucket.count++
-      for (const [kind, count] of Object.entries(sourceCounts(row)) as [ChartSource, number][]) bucket.sources[kind] += count
-      buckets.set(key, bucket)
+      addToBucket(key, row)
     } else {
       const key = `${local.year}-${local.month}-${local.day}`
-      const bucket = buckets.get(key) ?? { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
-      bucket.sum += row[metric] as number
-      bucket.count++
-      for (const [kind, count] of Object.entries(sourceCounts(row)) as [ChartSource, number][]) bucket.sources[kind] += count
-      buckets.set(key, bucket)
+      addToBucket(key, row)
     }
   }
   const segments: ChartPoint[][] = []
@@ -135,7 +138,7 @@ export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMod
       }
       const label = mode === 'auto' ? ['Mattina 00–12', 'Primo pomeriggio 12–17', 'Sera 17–24'][Number(bandIndex)] : '09:00–18:00'
       const middle = mode === 'auto' ? [6, 14.5, 20.5][Number(bandIndex)] : 13.5
-      segment.push({ id: key, time: zonedTime(day, middle), value: bucket.sum / bucket.count, count: bucket.count, label: `${day.split('-').reverse().join('/')} · ${label} · media di ${bucket.count} campioni`, sources: bucket.sources })
+      segment.push({ id: key, time: zonedTime(day, middle), value: bucket.sum / bucket.count, count: bucket.count, label: `${day.split('-').reverse().join('/')} · ${label} · media di ${bucket.count} campioni${bucket.sources.synthetic ? ' · dati modellistici / sintetici' : ''}`, sources: bucket.sources })
     })
   }
   if (segment.length) segments.push(segment)

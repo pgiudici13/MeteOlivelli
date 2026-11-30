@@ -1,4 +1,4 @@
-import { historyAnchor, isAfterServerTime, observationTime, readPage, readObservationHistory, stationMeasurements, trimHistory } from './weather.ts'
+import { chartMeasurements, historyAnchor, isAfterServerTime, observationTime, readPage, readObservationHistory, stationMeasurements, trimHistory } from './weather.ts'
 import type { Measurement, PageReader, Period } from './weather.ts'
 
 export interface WeatherState {
@@ -43,7 +43,7 @@ export function createWeatherFeed(period: Period, publish: (state: WeatherState)
             if (anchor) params.set('until', anchor)
             return reader(params, signal)
           }, anchor)
-          state = { ...state, history: stationMeasurements(history.rows), windowUntil: anchor ?? history.until, historyLoaded: true, historyError: false }
+          state = { ...state, history: chartMeasurements(history.rows), windowUntil: anchor ?? history.until, historyLoaded: true, historyError: false }
           historyCheckedAt = Date.now()
         } catch { state = { ...state, historyLoaded: true, historyError: true } }
       }

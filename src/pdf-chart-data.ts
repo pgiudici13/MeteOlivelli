@@ -1,4 +1,4 @@
-import { historyAnchor, readObservationHistory, readPage, stationMeasurements } from './weather.ts'
+import { chartMeasurements, historyAnchor, readObservationHistory, readPage, stationMeasurements } from './weather.ts'
 import type { ChartMode, Measurement, PageReader } from './weather.ts'
 
 export async function readFreshChartData(period: ChartMode, signal: AbortSignal, reader: PageReader = readPage): Promise<{ rows: Measurement[]; until: string }> {
@@ -19,5 +19,5 @@ export async function readFreshChartData(period: ChartMode, signal: AbortSignal,
     return page
   }, anchor)
   if (until === null) throw new Error('Finestra del report non disponibile')
-  return { rows: stationMeasurements(history.rows), until: history.until }
+  return { rows: chartMeasurements(history.rows), until: history.until }
 }

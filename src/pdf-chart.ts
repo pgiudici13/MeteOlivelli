@@ -37,7 +37,7 @@ export function buildPdfChart(rows: Measurement[], field: Metric, mode: ChartMod
   const hasUnknown = sources.unknown > 0
   const provenance = !points.length ? 'Nessuna serie tracciata' : [
     ...(hasStation ? [`stazione${sources.live && sources.historical ? ' (live e storico)' : sources.live ? ' (live)' : ' (storico)'}`] : []),
-    ...(hasSynthetic ? ['sintetica'] : []),
+    ...(hasSynthetic ? ['modellistica / sintetica (Open-Meteo per la ricostruzione)'] : []),
     ...(hasUnknown ? ['origine non specificata'] : []),
   ].map(value => translate(value)).join(translate(' e '))
   const values = points.map(point => point.value)
@@ -63,9 +63,10 @@ export function buildPdfChart(rows: Measurement[], field: Metric, mode: ChartMod
     if (segment.length > 1) {
       const line = segment.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(point.time)} ${y(point.value)}`).join(' ')
       const area = `${line} L ${x(segment.at(-1)!.time)} ${plot.top + plot.height} L ${x(segment[0].time)} ${plot.top + plot.height} Z`
-      return `<path d="${area}" fill="#A5481A" fill-opacity="0.08"/><path d="${line}" fill="none" stroke="#A5481A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${segment.map(point => `<circle cx="${x(point.time)}" cy="${y(point.value)}" r="3" fill="#A5481A"/>`).join('')}`
+      const lines = segment.slice(1).map((point, index) => `<path d="M ${x(segment[index].time)} ${y(segment[index].value)} L ${x(point.time)} ${y(point.value)}" fill="none" stroke="#A5481A" stroke-width="2.5"${point.sources.synthetic || segment[index].sources.synthetic ? ' stroke-dasharray="5 4"' : ''}/>`).join('')
+      return `<path d="${area}" fill="#A5481A" fill-opacity="0.08"/>${lines}${segment.map(point => `<circle cx="${x(point.time)}" cy="${y(point.value)}" r="3" fill="${point.sources.synthetic ? '#FFFFFF' : '#A5481A'}" stroke="#A5481A"/>`).join('')}`
     }
-    return segment.map(point => `<circle cx="${x(point.time)}" cy="${y(point.value)}" r="3" fill="#A5481A"/>`).join('')
+    return segment.map(point => `<circle cx="${x(point.time)}" cy="${y(point.value)}" r="3" fill="${point.sources.synthetic ? '#FFFFFF' : '#A5481A'}" stroke="#A5481A"/>`).join('')
   }).join('')
   const periodLabel = customRange ? 'Personalizzato' : mode === 'auto' ? 'Auto' : mode === '24h' ? '24 ore' : mode === '7g' ? '7 giorni' : mode === '14g' ? '14 giorni' : '30 giorni'
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#FFFFFF"/><text x="${plot.left}" y="15" font-family="Roboto, sans-serif" font-size="13" fill="#68625D">${xml(translate(metric.name))} · ${xml(displayUnit(metric.key))} · ${xml(translate(periodLabel))}</text>${vertical}${horizontal}${series}<text x="${plot.left}" y="${height - 4}" font-size="11" fill="#68625D">${xml(prepared.timeline.startLabel)}</text><text x="${plot.left + plot.width}" y="${height - 4}" text-anchor="end" font-size="11" fill="#68625D">${xml(prepared.timeline.endLabel)}</text></svg>`
