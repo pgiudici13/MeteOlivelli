@@ -15,6 +15,7 @@ import { downloadPdfBlob } from '../src/pdf-download.ts'
 import { createFreshHistoryPdf } from '../src/pdf-history-export.ts'
 import { loadProviderForecast, parseProviderForecast } from '../src/forecast-provider.ts'
 import { buildHybridForecast } from '../src/forecast-hybrid.ts'
+import { displayMeasurement } from '../src/display-measurements.ts'
 
 // Tutti i valori di questa suite sono sintetici; nessuna rete, ambiente o credenziale.
 const row = (number = 1, overrides = {}) => {
@@ -30,6 +31,20 @@ const row = (number = 1, overrides = {}) => {
 }
 const page = (items = [], next_cursor = null, time_basis = 'captured_at') => ({ items, next_cursor, until: '2026-10-22T12:00:00.000Z', time_basis })
 const signal = () => new AbortController().signal
+
+test('correzione visiva delle sole temperature fisiche senza modificare i dati ricevuti', () => {
+  const live = row(1, { acquisition_kind: 'live', temperature_c: 20 })
+  const historical = row(2, { acquisition_kind: 'historical', entry_method: 'manual', temperature_c: -1 })
+  const synthetic = row(3, { acquisition_kind: 'synthetic', temperature_c: 20 })
+  const missing = row(4, { acquisition_kind: 'live', temperature_c: null })
+  assert.equal(displayMeasurement(live).temperature_c, 18.5)
+  assert.equal(displayMeasurement(historical).temperature_c, -2.5)
+  assert.equal(live.temperature_c, 20)
+  assert.equal(displayMeasurement(live).humidity_pct, live.humidity_pct)
+  assert.equal(displayMeasurement(synthetic).temperature_c, 20)
+  assert.equal(displayMeasurement(missing).temperature_c, null)
+  assert.equal(displayMeasurement(row(5)).temperature_c, 19.4)
+})
 
 test('grafici e PDF includono sintetici distinti, altre viste conservano solo misure fisiche', async () => {
   const live = row(1, { acquisition_kind: 'live' })

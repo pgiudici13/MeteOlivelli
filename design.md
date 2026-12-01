@@ -1,5 +1,7 @@
 # Design MeteOlivelli — riferimento corrente
 
+**1 dicembre 2026:** sotto la didascalia dell'ultima lettura compare una nota sulla correzione fissa di −1,5 °C applicata alle temperature fisiche nella pagina, con distinzione per dati modellistici, previsioni e PDF.
+
 **30 novembre 2026:** nei grafici i dati modellistici o sintetici sono riconoscibili con punti vuoti e tratti tratteggiati; una legenda compare anche nel grafico principale e in quello ingrandito quando tali punti sono presenti. I punti fisici restano pieni. Le medie privilegiano le misure fisiche nella stessa fascia senza mescolarle ai sintetici.
 
 In `/data`, la riga di ogni osservazione manuale include il comando Rimuovi accanto a Modifica, con conferma prima della cancellazione.

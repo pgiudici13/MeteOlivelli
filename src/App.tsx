@@ -28,6 +28,7 @@ import { SiteFooter } from './components/SiteFooter.tsx'
 import { readFreshChartData } from './pdf-chart-data.ts'
 import { createPdfBlob } from './pdf-runtime.ts'
 import { downloadPdfBlob } from './pdf-download.ts'
+import { displayMeasurement } from './display-measurements.ts'
 import './App.css'
 
 const WeatherScene = lazy(() => import.meta.env.DEV && new URLSearchParams(window.location.search).has('sky-fail')
@@ -182,10 +183,11 @@ function App() {
   const queryPeriod = period === 'auto' ? '30g' : period
   const data = useWeather(queryPeriod, period === 'auto')
   const completeHistory = useCompleteHistory(data.latestLoaded ? JSON.stringify([data.latest, data.invalidLatestTime]) : null)
-  const latest = data.latest
+  const latest = useMemo(() => data.latest ? displayMeasurement(data.latest) : null, [data.latest])
+  const displayHistory = useMemo(() => completeHistory.rows.map(displayMeasurement), [completeHistory.rows])
   const matchingHistory = data.period === queryPeriod && data.anchorToLatest === (period === 'auto')
   const historyLoading = !matchingHistory || !data.historyLoaded
-  const rows = useMemo(() => matchingHistory ? data.history : [], [matchingHistory, data.history])
+  const rows = useMemo(() => matchingHistory ? data.history.map(displayMeasurement) : [], [matchingHistory, data.history])
   const latestLoaded = data.latestLoaded
   const latestError = data.latestError
   const historyError = data.historyError
@@ -194,7 +196,7 @@ function App() {
   // Solo importazioni storiche: la dashboard lo dichiara invece di apparire vuota.
   const historicalOnly = Boolean(!latest && completeHistory.rows.some(row => row.acquisition_kind === 'historical'))
   const stationStatus = stationStatusText({ latestLoaded, invalidLatestTime: data.invalidLatestTime, latestError, freshness, historicalOnly })
-  const weatherSummary = useMemo(() => describeWeatherChange(latest, completeHistory.rows, preferences.temperatureUnit, preferences.language), [latest, completeHistory.rows, preferences.temperatureUnit, preferences.language])
+  const weatherSummary = useMemo(() => describeWeatherChange(latest, displayHistory, preferences.temperatureUnit, preferences.language), [latest, displayHistory, preferences.temperatureUnit, preferences.language])
   const ageDescription = measurementAge(latest, data.serverUntil)
   const nextExpectedMeasurement = latest?.entry_method === 'manual' || !latest?.captured_at
     ? null
@@ -271,6 +273,7 @@ function App() {
         <Reveal><section className="hero-instrument" aria-labelledby="temperature-title" aria-busy={!latestLoaded}>
           <div className="instrument-heading"><h2 id="temperature-title">{translate("All’Olivelli / Temperatura")}</h2><span aria-hidden="true">↗</span></div>
           <p className="instrument-caption">{translate(latest?.entry_method === 'manual' ? 'Ultima misura reale inserita manualmente' : 'Ultima lettura della stazione')}</p>
+          <p className="small">{translate('Le temperature delle misure sono visualizzate con una correzione di −1,5 °C per il possibile irraggiamento dell’edificio. Dati modellistici e previsioni non sono corretti; i PDF conservano i valori originali.')}</p>
           <div className="hero-readings">
             <p className="hero-temperature">{translate(latestLoaded && latest && latest.temperature_c !== null ? <Value row={latest} metric={metrics[0]} /> : <><span>—</span><span className="temperature-unit">{' ' + displayUnit('temperature_c')}</span></>)}</p>
             <dl className="hero-secondary-readings">{translate(metrics.slice(1).map(metric => <div key={metric.key}>
@@ -325,7 +328,7 @@ function App() {
           <p>{translate("La ricezione di un campione non dimostra che la misura sia recente. Il contatore Arduino non è una data.")}</p>
         </details>)}
       </section></Reveal>
-      <Reveal><ManualConditionsSection measurements={completeHistory.rows} serverUntil={data.serverUntil} loading={completeHistory.loading} error={completeHistory.error} /></Reveal>
+      <Reveal><ManualConditionsSection measurements={displayHistory} serverUntil={data.serverUntil} loading={completeHistory.loading} error={completeHistory.error} /></Reveal>
       <Reveal><section className="panel history-section" aria-labelledby="history-title">
         <p className="eyebrow section-index">{translate("02 / Archivio della stazione")}</p>
         <h2 id="history-title">{translate("Andamento delle misure")}</h2>
@@ -363,8 +366,8 @@ function App() {
       </section></Reveal>
       <Reveal><ForecastSection /></Reveal>
       <Reveal><DailyCuriosity /></Reveal>
-      <Reveal><DailyStatistics rows={completeHistory.rows} serverUntil={data.serverUntil} selectedRange={customRange} loading={completeHistory.loading} error={completeHistory.error} /></Reveal>
-      <Reveal><WeatherRecords rows={completeHistory.rows} until={data.serverUntil} loading={completeHistory.loading} /></Reveal>
+      <Reveal><DailyStatistics rows={displayHistory} serverUntil={data.serverUntil} selectedRange={customRange} loading={completeHistory.loading} error={completeHistory.error} /></Reveal>
+      <Reveal><WeatherRecords rows={displayHistory} until={data.serverUntil} loading={completeHistory.loading} /></Reveal>
       <Reveal><section className="panel chronology-section" aria-labelledby="chronology-title">
         <p className="eyebrow section-index">{translate("03 / I campioni")}</p>
         <h2 id="chronology-title">{translate("Cronologia")}</h2>
@@ -381,7 +384,7 @@ function App() {
           <p className="history-feedback" role="status">{translate(completeHistory.rows.length)}{translate(" campioni registrati, consultabili giorno per giorno.")}</p>
           <p className="small">{translate("Le misure inserite manualmente sono reali e partecipano a grafici, statistiche, record e previsioni usando l’orario della misura. Il database conserva comunque il contrassegno del metodo di inserimento.")}</p>
           <button type="button" className="chronology-toggle" aria-expanded={showChronology} aria-controls="chronology-data" onClick={() => setShowChronology(value => !value)}>{translate(showChronology ? 'Nascondi le misurazioni' : 'Mostra le misurazioni')}</button>
-          <div id="chronology-data" hidden={!showChronology}>{translate(showChronology && <HistoryTable key="all-history" rows={completeHistory.rows} />)}</div>
+          <div id="chronology-data" hidden={!showChronology}>{translate(showChronology && <HistoryTable key="all-history" rows={displayHistory} />)}</div>
         </> : !completeHistory.loading && !completeHistory.error && <p className="empty-state">{translate("Non risultano campioni registrati.")}</p>)}
       </section></Reveal>
       <Reveal><section className="panel about-section" aria-labelledby="about-title">

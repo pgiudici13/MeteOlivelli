@@ -876,3 +876,9 @@ Attività di verifica e correzione nelle Fasi 5–8, senza rinumerarle. Commit/p
 - [x] Verifiche: build, lint, 195 test frontend, controlli e lint backend, 59 test Deno superati; nessun test SQL remoto o browser eseguito.
 
 **Rimozione e scheda obsoleta:** rilevato 404 su una riga già rimossa e confermata la sua assenza nel database. Predisposta localmente la rilettura dopo errore; pubblicazione e collaudo browser ancora da eseguire.
+
+## Correzione visiva della temperatura — 1 dicembre 2026
+
+- [x] Predisposta localmente una correzione di −1,5 °C alle temperature fisiche visualizzate, incluse cronologia, grafici e statistiche, senza mutare i dati ricevuti. Sintetici, previsioni, PDF e amministrazione mantengono i valori originali; la pagina lo dichiara.
+- [x] Superato npm run check (build, lint, budget, 197 test frontend, backend e 28 test uploader). Browser locale con API reale: ultima misura, cronologia e media coerenti con la correzione; umidità e pressione invariate.
+- [ ] Pubblicazione e verifica del sito online da completare.

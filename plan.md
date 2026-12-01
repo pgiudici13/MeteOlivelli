@@ -8,6 +8,8 @@
 
 # Piano di progetto — MeteOlivelli
 
+> **1 dicembre 2026 — correzione di visualizzazione:** su richiesta dell'utente, le temperature delle misure fisiche sono mostrate con −1,5 °C per il possibile irraggiamento dell'edificio. È una correzione fissa richiesta, non una calibrazione verificata. Dati memorizzati, area amministrativa, PDF, dati modellistici e previsioni restano invariati. Pubblicazione autorizzata dopo le verifiche.
+
 > **17 novembre 2026, Fase 7:** per richiesta dell'utente i grafici includono le misure storiche datate e la cronologia si apre subito. I 141 orari inseriti nel database sono approssimati e non segnalati automaticamente, secondo la decisione dell'utente; le nuove righe non sono datate automaticamente. Esiti in `tasks.md`.
 
 > **Ottimizzazione caricamento — 9 novembre 2026:** su richiesta dell’utente, caricare il codice della Home solo sulle sue route, preservando gli stili condivisi sulle altre pagine. Dimensioni e limiti della misura sono registrati in `tasks.md`; le prestazioni su dispositivi reali restano da misurare.
