@@ -8,6 +8,8 @@
 
 # Piano di progetto — MeteOlivelli
 
+> **2 dicembre 2026 — modifica locale:** su richiesta, la correzione di visualizzazione delle temperature fisiche passa a −2,5 °C per lo stesso possibile irraggiamento. Ambito e limiti restano quelli della modifica precedente; non è una calibrazione verificata. Non pubblicata.
+
 > **1 dicembre 2026 — correzione di visualizzazione:** su richiesta dell'utente, le temperature delle misure fisiche sono mostrate con −1,5 °C per il possibile irraggiamento dell'edificio. È una correzione fissa richiesta, non una calibrazione verificata. Dati memorizzati, area amministrativa, PDF, dati modellistici e previsioni restano invariati. Pubblicazione autorizzata dopo le verifiche.
 
 > **17 novembre 2026, Fase 7:** per richiesta dell'utente i grafici includono le misure storiche datate e la cronologia si apre subito. I 141 orari inseriti nel database sono approssimati e non segnalati automaticamente, secondo la decisione dell'utente; le nuove righe non sono datate automaticamente. Esiti in `tasks.md`.

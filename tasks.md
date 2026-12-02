@@ -882,3 +882,8 @@ Attività di verifica e correzione nelle Fasi 5–8, senza rinumerarle. Commit/p
 - [x] Predisposta localmente una correzione di −1,5 °C alle temperature fisiche visualizzate, incluse cronologia, grafici e statistiche, senza mutare i dati ricevuti. Sintetici, previsioni, PDF e amministrazione mantengono i valori originali; la pagina lo dichiara.
 - [x] Superato npm run check (build, lint, budget, 197 test frontend, backend e 28 test uploader). Browser locale con API reale: ultima misura, cronologia e media coerenti con la correzione; umidità e pressione invariate.
 - [ ] Pubblicazione e verifica del sito online da completare.
+
+## Correzione visiva della temperatura — 2 dicembre 2026
+
+- [x] Aggiornata localmente la correzione delle temperature fisiche visualizzate a −2,5 °C, con nota tradotta; valori originali e ambito precedente invariati.
+- [x] Superato npm run check: build, lint, budget, 197 test frontend, 59 test backend e 28 test uploader.

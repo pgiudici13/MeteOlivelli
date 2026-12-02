@@ -273,7 +273,7 @@ function App() {
         <Reveal><section className="hero-instrument" aria-labelledby="temperature-title" aria-busy={!latestLoaded}>
           <div className="instrument-heading"><h2 id="temperature-title">{translate("All’Olivelli / Temperatura")}</h2><span aria-hidden="true">↗</span></div>
           <p className="instrument-caption">{translate(latest?.entry_method === 'manual' ? 'Ultima misura reale inserita manualmente' : 'Ultima lettura della stazione')}</p>
-          <p className="small">{translate('Le temperature delle misure sono visualizzate con una correzione di −1,5 °C per il possibile irraggiamento dell’edificio. Dati modellistici e previsioni non sono corretti; i PDF conservano i valori originali.')}</p>
+          <p className="small">{translate('Le temperature delle misure sono visualizzate con una correzione di −2,5 °C per il possibile irraggiamento dell’edificio. Dati modellistici e previsioni non sono corretti; i PDF conservano i valori originali.')}</p>
           <div className="hero-readings">
             <p className="hero-temperature">{translate(latestLoaded && latest && latest.temperature_c !== null ? <Value row={latest} metric={metrics[0]} /> : <><span>—</span><span className="temperature-unit">{' ' + displayUnit('temperature_c')}</span></>)}</p>
             <dl className="hero-secondary-readings">{translate(metrics.slice(1).map(metric => <div key={metric.key}>
