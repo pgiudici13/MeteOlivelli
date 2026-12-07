@@ -887,3 +887,8 @@ Attività di verifica e correzione nelle Fasi 5–8, senza rinumerarle. Commit/p
 
 - [x] Aggiornata localmente la correzione delle temperature fisiche visualizzate a −2,5 °C, con nota tradotta; valori originali e ambito precedente invariati.
 - [x] Superato npm run check: build, lint, budget, 197 test frontend, 59 test backend e 28 test uploader.
+
+## Correzione visiva della temperatura — 7 dicembre 2026
+
+- [x] Aggiornata localmente a −3 °C la correzione delle temperature fisiche visualizzate e la nota tradotta.
+- [x] Superato npm run check: build, lint, budget, 197 test frontend, 59 test backend e 28 test uploader.
