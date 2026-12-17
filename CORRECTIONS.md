@@ -597,3 +597,9 @@ Poco dopo mezzanotte civile a Pavia, SunCalc senza un ancoraggio al giorno della
 - **Prova sul sito pubblico:** il 16 dicembre, con dispositivo impostato su Europe/Rome, l’intervallo 00:00–23:59 comprende otto campioni fisici. Le statistiche dell’intervallo coincidono con le medie associate all’osservazione manuale (4,3 °C, 77,6%, 1023 hPa). Con dispositivo in UTC, gli stessi orari selezionano 01:00 del 16 dicembre–00:59 del 17 dicembre a Roma. Il campione delle 00:50 viene sostituito da quello delle 00:49 del giorno successivo e le medie diventano 4,6 °C, 78,0%, 1022,4 hPa.
 - **Impatto:** gli stessi orari digitati possono selezionare campioni di due date diverse da quelle intese dall’utente.
 - **Correzione e verifica:** il modulo converte gli estremi in Europe/Rome e include tutto il minuto finale. Test automatici sui cambi d’ora e browser locale a 320 px con fixture sintetiche in Europe/Rome e UTC. Nei due fusi, grafici e tabella delle osservazioni mostrano la stessa media per tutte e tre le grandezze. L’esportazione PDF riceve gli estremi convertiti dallo stesso modulo.
+
+## Andamento con la media attiva
+
+- **Stato:** risolto localmente.
+- **Prova e impatto:** in `e52e5e9` lo switch attivo sostituiva i punti con la linea della media. L’andamento e la consultazione delle misure singole diventavano indisponibili.
+- **Correzione e verifica:** lo switch cambia il solo valore in evidenza. In Chrome con dati sintetici, le coordinate dei punti e i tracciati sono identici nelle due modalità per tutti e quattro i grafici. Il valore del singolo punto resta consultabile con puntatore e tastiera, anche nella vista ingrandita. `npm run check` superato.

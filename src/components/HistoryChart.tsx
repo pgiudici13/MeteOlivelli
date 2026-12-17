@@ -5,7 +5,7 @@ import { animate } from 'motion/mini'
 import type { AnimationPlaybackControls } from 'motion'
 import { useLayoutEffect, useEffect, useId, useRef, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { prepareChart, prepareChartWindow } from '../chart.ts'
+import { prepareChart } from '../chart.ts'
 import { collectRangeStatistics } from '../daily-statistics.ts'
 import { animateOnEntrance } from '../motion.ts'
 import { formatValue, metrics, periods } from '../weather.ts'
@@ -37,8 +37,8 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
   const showAverage = Boolean(averageData)
   const averageRows = averageData?.rows
   const averageUntil = averageData?.until
-  const chartLoading = loading || Boolean(averageData?.loading)
-  const chartError = error || Boolean(averageData?.error)
+  const averageLoading = loading || Boolean(averageData?.loading)
+  const averageError = error || Boolean(averageData?.error)
   useLayoutEffect(() => {
     const dialog = ref.current
     if (!expanded || !dialog) return
@@ -68,40 +68,39 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
     if (expanded) { wasExpandedRef.current = true; closeRef.current?.focus() }
     else if (wasExpandedRef.current) openerRef.current?.focus()
   }, [expanded])
-  const prepared = useMemo(() => {
-    if (!until) return null
-    if (!averageRows) return { ...prepareChart(rows, shownMetric.key, shownPeriod, until, shownRange, locales[language]), average: undefined }
-    const { timeline } = prepareChartWindow(rows, shownPeriod, until, shownRange, locales[language])
-    const average = averageUntil ? collectRangeStatistics(averageRows, timeline, averageUntil)?.metrics[shownMetric.key] : undefined
-    return { timeline, segments: [], average }
-  }, [rows, shownMetric.key, shownPeriod, until, shownRange, averageRows, averageUntil, language])
-  const average = prepared?.average
+  const prepared = useMemo(() => until ? prepareChart(rows, shownMetric.key, shownPeriod, until, shownRange, locales[language]) : null, [rows, shownMetric.key, shownPeriod, until, shownRange, language])
+  const timeline = prepared?.timeline ?? null
+  const average = useMemo(() => {
+    if (!timeline || !averageRows || !averageUntil || averageLoading || averageError) return undefined
+    return collectRangeStatistics(averageRows, timeline, averageUntil)?.metrics[shownMetric.key]
+  }, [timeline, averageRows, averageUntil, averageLoading, averageError, shownMetric.key])
   const averageLabel = average ? `${formatValue(average.average, shownMetric.key)} ${displayUnit(shownMetric.key)}` : ''
   const segments = prepared?.segments ?? []
   const points = segments.flat()
   const hasSynthetic = points.some(point => point.source === 'synthetic')
   const values = points.map(point => point.value)
-  const min = average?.minimum ?? (values.length ? Math.min(...values) : 0)
-  const max = average?.maximum ?? (values.length ? Math.max(...values) : 1)
+  const min = values.length ? Math.min(...values) : 0
+  const max = values.length ? Math.max(...values) : 1
   const padding = Math.max((max - min) * 0.15, 0.5)
   const low = min - padding
   const high = max + padding
-  const timeline = prepared?.timeline ?? null
   const start = timeline?.start ?? 0
   const end = timeline?.end ?? 1
   const toX = (time: number) => 58 + (time - start) / (end - start) * 278
   const x = (point: typeof points[number]) => toX(point.time)
-  const toY = (value: number) => 176 - (value - low) / (high - low) * 160
-  const y = (point: typeof points[number]) => toY(point.value)
+  const y = (point: typeof points[number]) => 176 - (point.value - low) / (high - low) * 160
   const svgPoints = (segment: typeof points) => segment.map(point => ({ x: x(point), y: y(point) }))
   const last = points.at(-1)
+  const headline = showAverage
+    ? averageLabel || (averageLoading ? 'Caricamento…' : 'Nessun valore disponibile')
+    : last ? `${formatValue(last.value, shownMetric.key)} ${displayUnit(shownMetric.key)}` : 'Nessun valore disponibile'
   // Una nuova serie riparte; polling invariato e render estranei non riavviano il disegno.
   const seriesKey = segments.map(segment => segment.map(row => `${row.id}:${row.time}:${row.value}`).join('|')).join('/')
   const revealStart = points.length ? x(points[0]) - 4 : 54
   const revealWidth = points.length ? x(points[points.length - 1]) - revealStart + 4 : 286
   useLayoutEffect(() => {
     const element = ref.current
-    if (!element || chartLoading || chartError || !seriesKey) return
+    if (!element || loading || error || !seriesKey) return
     const plot = element.querySelector('svg')
     if (!plot) return
     return animateOnEntrance(plot, () => {
@@ -119,7 +118,7 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
       element.querySelector<SVGElement>('.chart-reveal-mask')?.style.removeProperty('width')
       element.querySelectorAll<SVGElement>('.chart-gridline').forEach(line => line.style.removeProperty('opacity'))
     })
-  }, [seriesKey, shownPeriod, chartLoading, chartError])
+  }, [seriesKey, shownPeriod, loading, error])
   const active = selection?.series === seriesKey ? points.find(point => point.id === selection.id) : undefined
   const activeIndex = active ? points.indexOf(active) : points.length - 1
   function selectPoint(index: number) {
@@ -132,8 +131,12 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
     if (!matrix) return
     // Il viewBox può avere margini interni quando max-height limita il grafico:
     // la matrice SVG conserva il punto corretto anche in quel layout.
-    const position = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse()).x
-    const nearest = points.reduce((best, point, index) => Math.abs(x(point) - position) < Math.abs(x(points[best]) - position) ? index : best, 0)
+    const position = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
+    const nearest = points.reduce((best, point, index) => {
+      const distance = Math.abs(x(point) - position.x)
+      const bestDistance = Math.abs(x(points[best]) - position.x)
+      return distance < bestDistance || (distance === bestDistance && Math.abs(y(point) - position.y) < Math.abs(y(points[best]) - position.y)) ? index : best
+    }, 0)
     selectPoint(nearest)
   }
   const chart = (
@@ -167,13 +170,14 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
         }} aria-label={translate(`Copia il link al grafico di ${shownMetric.name}`)}>{translate("Condividi ↗")}</button>)}
       </div>
       {translate(shareMessage && <p className="chart-share-message small" role="status">{translate(shareMessage)}</p>)}
-      <p className="chart-value">{showAverage && <span className="chart-value-label">{translate('Media del periodo')}</span>}{translate(averageLabel || (last ? `${formatValue(last.value, shownMetric.key)} ${displayUnit(shownMetric.key)}` : 'Nessun valore disponibile'))}</p>
+      <p className="chart-value"><span className="chart-value-label">{translate(showAverage ? 'Media del periodo' : 'Ultima misura del periodo')}</span>{translate(headline)}</p>
+      {showAverage && !average && !averageLoading && !averageError && timeline && <p className="small">{translate('Nessuna misura valida per calcolare la media nel periodo.')}</p>}
       {hasSynthetic && <p className="small">{translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}</p>}
-      {translate(chartLoading || chartError || (!average && !points.length) || !timeline ? (
-        <div className="chart-empty">{translate(chartLoading ? 'Caricamento del grafico…' : chartError ? 'Grafico temporaneamente non disponibile.' : showAverage ? 'Nessuna misura valida per calcolare la media nel periodo.' : rows.length ? 'Nessun valore valido da tracciare. Consulta i campioni nella tabella.' : 'Il grafico apparirà quando saranno disponibili misure in questo periodo.')}</div>
+      {translate(loading || error || !points.length || !timeline ? (
+        <div className="chart-empty">{translate(loading ? 'Caricamento del grafico…' : error ? 'Grafico temporaneamente non disponibile.' : rows.length ? 'Nessun valore valido da tracciare. Consulta i campioni nella tabella.' : 'Il grafico apparirà quando saranno disponibili misure in questo periodo.')}</div>
       ) : (
-        <svg viewBox="0 0 352 210" role="img" tabIndex={showAverage ? undefined : 0}
-          aria-describedby={points.length ? `${id}-interaction` : undefined}
+        <svg viewBox="0 0 352 210" role="img" tabIndex={0}
+          aria-describedby={`${id}-interaction`}
           onPointerMove={event => { if (event.pointerType !== 'touch') selectAt(event.clientX, event.clientY, event.currentTarget) }}
           onPointerDown={event => { if (event.pointerType === 'touch') selectAt(event.clientX, event.clientY, event.currentTarget) }}
           onPointerLeave={event => { if (document.activeElement !== event.currentTarget) setSelection(null) }}
@@ -185,11 +189,9 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
             const index = active ? points.indexOf(active) : points.length - 1
             selectPoint(event.key === 'Home' ? 0 : event.key === 'End' ? points.length - 1 : index + (event.key === 'ArrowLeft' ? -1 : 1))
           }} aria-labelledby={`${id}-title ${id}-desc`}>
-          <desc id={`${id}-desc`}>{average ? <>
-            {translate('Media del periodo')} · {translate(averageLabel)} · {average.count} {translate(average.count === 1 ? 'campione valido' : 'campioni validi')}.
-          </> : <>
-            {translate(points.length)} {translate('campioni validi')}{translate(", minimo ")}{translate(formatValue(min, shownMetric.key))}{translate(" e massimo ")}{translate(formatValue(max, shownMetric.key))} {translate(displayUnit(shownMetric.key))}. {translate('Asse orizzontale: ora della misura, acquisizione PC o orario modellistico, Europe/Rome.')}{' '}{hasSynthetic && translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}{' '}{translate('Valori assenti o sospetti interrompono la linea.')}
-          </>}{' '}{new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(start)}{' – '}{new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(end)}</desc>
+          <desc id={`${id}-desc`}>{average && <>
+            {translate('Media del periodo')} · {translate(averageLabel)} · {average.count} {translate(average.count === 1 ? 'campione valido' : 'campioni validi')}.{' '}
+          </>}{translate(points.length)} {translate('campioni validi')}{translate(", minimo ")}{translate(formatValue(min, shownMetric.key))}{translate(" e massimo ")}{translate(formatValue(max, shownMetric.key))} {translate(displayUnit(shownMetric.key))}. {translate('Asse orizzontale: ora della misura, acquisizione PC o orario modellistico, Europe/Rome.')}{' '}{hasSynthetic && translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}{' '}{translate('Valori assenti o sospetti interrompono la linea.')}{' '}{new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(start)}{' – '}{new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(end)}</desc>
       <defs>
         <clipPath id={`${id}-reveal`}><rect className="chart-reveal-mask" x={revealStart} y="12" width={revealWidth} height="168" /></clipPath>
         <linearGradient id={`${id}-area`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--tone)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--tone)" stopOpacity="0" /></linearGradient>
@@ -202,7 +204,6 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
             const position = 16 + index * 160 / 3
             return <g key={index}><line x1="58" x2="336" y1={position} y2={position} className="chart-gridline" /><text x="0" y={position + 4}>{translate(formatValue(high - index * (high - low) / 3, shownMetric.key))}</text></g>
           }))}
-          {average && <line className="chart-line chart-mean" x1="58" x2="336" y1={toY(average.average)} y2={toY(average.average)} />}
           <g clipPath={`url(#${id}-reveal)`} className="chart-series">{translate(segments.map((segment, index) => <g key={index}>
             {translate(segment.length > 1 && <><path d={`${smoothPath(svgPoints(segment))} L${x(segment.at(-1)!)},176 L${x(segment[0])},176 Z`} className="chart-area" fill={`url(#${id}-area)`} />{segment.slice(1).map((point, i) => <path key={point.id} d={smoothPath(svgPoints([segment[i], point]))} className={`chart-line${point.source === 'synthetic' || segment[i].source === 'synthetic' ? ' chart-line-estimate' : ''}`} />)}</>)}
             {translate(segment.map(row => <circle key={row.id} cx={x(row)} cy={y(row)} r="2.6" className={`chart-point${row.source === 'synthetic' ? ' chart-point-estimate' : ''}`}><title>{translate(row.label)} · {translate(formatValue(row.value, shownMetric.key))} {translate(displayUnit(shownMetric.key))}</title></circle>))}

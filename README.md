@@ -40,7 +40,7 @@ Il backend Supabase (database, RPC e funzioni di ingestione/lettura) è configur
 
 Il repository documenta rilasci e verifiche con date e ambiti distinti. Le procedure operative e di qualità sono raccolte in [docs/operations.md](docs/operations.md) e [docs/qa.md](docs/qa.md).
 
-**Grafici:** Auto, 24 ore, 7/14/30 giorni e il periodo personalizzato mostrano inizialmente i singoli campioni validi. Lo switch abilita la media generale del periodo in tutti i grafici. Auto adatta la scala allo storico breve e mostra le ultime sette date se lo storico supera sette giorni. I PDF esportano le singole misure del periodo. [Specifiche](design.md#auto-predefinito-e-campioni-singoli).
+**Grafici:** Auto, 24 ore, 7/14/30 giorni e il periodo personalizzato mostrano i singoli campioni validi. Lo switch cambia il valore in evidenza sopra tutti i grafici, dall’ultima misura alla media del periodo. Auto adatta la scala allo storico breve e mostra le ultime sette date se lo storico supera sette giorni. I PDF esportano le singole misure del periodo. [Specifiche](design.md#auto-predefinito-e-campioni-singoli).
 
 **Cronologia:** la tabella legge separatamente l’intero archivio, raggruppa le righe per giorno in Europe/Rome e offre il download PDF. I grafici includono anche le misure storiche datate. Su richiesta dell’utente, 141 orari storici sono approssimati e appaiono senza etichetta automatica. Le nuove righe non ricevono automaticamente una data di misura.
 

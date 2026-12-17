@@ -112,7 +112,7 @@ Auto è la selezione iniziale per tutti e quattro i grafici. Per contenere il tr
 
 Auto, le viste 24h/7g/14g/30g e l’intervallo personalizzato tracciano inizialmente un punto per ogni campione valido. Il tooltip indica l’orario della misura o, quando manca, l’acquisizione sul PC. Per i campioni modellistici indica l’orario associato al modello e la provenienza. Valori assenti o sospetti interrompono la curva. I cinque pulsanti devono restare utilizzabili a 320 px.
 
-Lo switch accanto ai periodi parte da “Singole misure” e, quando acceso, sostituisce i punti di tutti i grafici del periodo con una linea orizzontale per grandezza e il valore della media. Un nuovo periodo riporta lo switch su “Singole misure”. Il cursore scorre in 220 ms e la linea entra in 240 ms. Con movimento ridotto il cambio è immediato.
+Lo switch accanto ai periodi parte da “Singole misure”. Cambia il valore in evidenza sopra ciascun grafico tra ultima misura e media del periodo. Curva, scala e punti interattivi mostrano le singole misure in entrambe le modalità. Un nuovo periodo riporta lo switch su “Singole misure”. Il cursore scorre in 220 ms, con cambio immediato quando è attiva la preferenza di movimento ridotto.
 
 ### Grafico ingrandito
 

@@ -359,7 +359,7 @@ function App() {
           <span className="chart-switch-average" aria-hidden="true">{translate('Media del periodo')}</span>
         </button>
         <div className="pdf-export-controls">
-          <button type="button" onClick={() => void downloadGraphsPdf()} disabled={pdfBusy} aria-busy={pdfBusy}>{translate(pdfBusy ? 'Preparazione PDF…' : showAverage ? 'Scarica PDF delle singole misure' : `Scarica PDF dei grafici · ${customRange ? 'Personalizzato' : periods.find(item => item.value === period)?.label}`)}</button>
+          <button type="button" onClick={() => void downloadGraphsPdf()} disabled={pdfBusy} aria-busy={pdfBusy}>{translate(pdfBusy ? 'Preparazione PDF…' : `Scarica PDF dei grafici · ${customRange ? 'Personalizzato' : periods.find(item => item.value === period)?.label}`)}</button>
           <p role="status" aria-live="polite">{translate(pdfMessage)}</p>
         </div>
         <div className="history-feedback" role="status" aria-live="polite">{translate(historyLoading ? 'Caricamento dello storico…' : historyError ? 'Storico non aggiornato. Nuovo tentativo automatico.' : rows.length ? `${customRange ? 'Intervallo personalizzato' : periods.find(item => item.value === period)?.label}: ${rows.length} campioni caricati.` : latest ? 'Nessuna misura nel periodo selezionato.' : 'L’archivio non contiene ancora misure in questo periodo.')}</div>
@@ -368,10 +368,11 @@ function App() {
           </select>
         </label>
         <p className="small">{translate("La scelta viene ricordata solo su questo dispositivo. Tutti e tre i grafici restano disponibili.")}</p>
-        <div className="chart-grid" aria-busy={historyLoading || Boolean(averageData?.loading)}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} averageData={averageData} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
-        <p className="small">{translate(showAverage ? 'La media usa le misure valide dei sensori del periodo, come nel confronto con le osservazioni manuali.' : 'Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.')}</p>
+        <div className="chart-grid" aria-busy={historyLoading}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} averageData={averageData} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
+        <p className="small">{translate('Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.')}</p>
         <details className="chart-methodology"><summary>{translate("Come leggere i grafici")}</summary>
           <p>{translate("Ogni punto mostra un singolo campione valido al suo orario in Europe/Rome, in qualsiasi periodo.")}</p>
+          <p>{translate("La media usa le misure valide dei sensori del periodo, come nel confronto con le osservazioni manuali.")}</p>
           <p>{translate("Auto adatta l’asse allo storico breve. Se lo storico supera sette giorni, mostra le ultime sette date di calendario.")}</p>
           <p>{translate("Misure assenti o indicate come «probabili errate» interrompono il tracciato. Rimangono consultabili nella cronologia.")}</p>
         </details>

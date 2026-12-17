@@ -8,6 +8,8 @@
 
 # Piano di progetto — MeteOlivelli
 
+> **Fase 7 / UI-01, modifica locale:** lo switch alterna ultima misura e media nel valore sopra ogni grafico. La curva e gli indicatori interattivi continuano a mostrare le singole misure.
+
 > **Fase 7 / UI-01, modifica locale:** gli intervalli personalizzati seguono Europe/Rome. Lo switch animato dei grafici è spento per impostazione iniziale e abilita la media generale dei campioni validi del periodo. Per una giornata intera coincide con la media della tabella delle osservazioni manuali.
 
 > **17 dicembre 2026 — Fase 7 / UI-01, modifica locale:** su richiesta, i grafici e i PDF tracciano ogni campione valido al suo orario in tutti i periodi. Auto usa le ultime sette date di calendario se lo storico supera sette giorni. I periodi manuali usano la finestra mobile completa e includono anche i campioni notturni. Esiti in [tasks.md](tasks.md#ui-01--costruire-la-dashboard-italiana-essenziale).
