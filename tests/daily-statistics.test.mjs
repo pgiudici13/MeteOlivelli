@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { aggregatePeriod, collectDailyStatistics, collectRangeStatistics, monthExtremes, shiftCivilDay } from '../src/daily-statistics.ts'
+import { readRomeChartRange } from '../src/chart-links.ts'
+import { prepareChartWindow } from '../src/chart.ts'
+import { displayMeasurement } from '../src/display-measurements.ts'
 
 const row = (time, temperature, flags = [], kind = 'live') => ({
   acquisition_kind: kind, ingestion_id: String(time), captured_at: time, measured_at: time,
@@ -94,6 +97,25 @@ test('intervallo personalizzato seleziona orari esatti, esclude sintetici e valo
   assert.equal(stats.metrics.temperature_c.average, 10.5)
 })
 
+test('la media del grafico per un giorno civile coincide con quella delle osservazioni manuali', () => {
+  const until = '2026-12-17T10:00:00Z'
+  const range = readRomeChartRange('2026-12-16T00:00', '2026-12-16T23:59', Date.parse(until))
+  const rows = [
+    { ...row('2026-12-15T23:00:00Z', 10), measured_at: null },
+    row('2026-12-16T13:00:00Z', 14),
+    row('2026-12-16T15:00:00Z', 90, [], 'synthetic'),
+    { ...row('2026-12-16T16:00:00Z', 99, [], 'historical'), entry_method: 'manual' },
+    row('2026-12-16T18:00:00Z', 80, [{ field: 'temperature_c', code: 'outside_configured_range' }]),
+    row('2026-12-16T22:59:48Z', 21, [], 'historical'),
+    row('2026-12-16T23:00:00Z', 100),
+  ].map(displayMeasurement)
+  const { timeline } = prepareChartWindow(rows, '30g', until, range)
+  const selected = collectRangeStatistics(rows, timeline, until)
+  const day = collectDailyStatistics(rows, until).days.find(item => item.key === '2026-12-16')
+  assert.equal(selected.metrics.temperature_c.count, 3)
+  assert.equal(selected.metrics.temperature_c.average, 12)
+  assert.deepEqual(selected.metrics, day.metrics)
+})
 
 test('una nuova misura modifica solo la media della propria giornata romana', () => {
   const before = [row('2026-11-23T23:30:00Z', 10), row('2026-11-24T10:00:00Z', 14), row('2026-11-25T10:00:00Z', 8)]

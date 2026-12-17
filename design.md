@@ -110,11 +110,13 @@ Nelle viste manuali la scala orizzontale copre l’intera finestra fino a `until
 
 Auto è la selezione iniziale per tutti e quattro i grafici. Per contenere il trasferimento si caricano al massimo i 30 giorni precedenti l’ultima lettura disponibile, anche se la stazione è ferma da tempo; non si deve far sembrare fresca una misura vecchia. Nell’orizzonte caricato, con estensione fino a sette giorni l’asse si adatta al primo/ultimo campione: due giorni restano due giorni. Un campione singolo ha una finestra minima di un’ora. Oltre sette giorni si mostrano le ultime sette date di calendario disponibili in Europe/Rome.
 
-Auto, le viste 24h/7g/14g/30g e l’intervallo personalizzato tracciano un punto per ogni campione valido, a tutte le ore. Il tooltip indica l’orario della misura o, quando manca, l’acquisizione sul PC. Per i campioni modellistici indica l’orario associato al modello e la provenienza. Valori assenti o sospetti interrompono la curva. I cinque pulsanti devono restare utilizzabili a 320 px.
+Auto, le viste 24h/7g/14g/30g e l’intervallo personalizzato tracciano inizialmente un punto per ogni campione valido. Il tooltip indica l’orario della misura o, quando manca, l’acquisizione sul PC. Per i campioni modellistici indica l’orario associato al modello e la provenienza. Valori assenti o sospetti interrompono la curva. I cinque pulsanti devono restare utilizzabili a 320 px.
+
+Lo switch accanto ai periodi parte da “Singole misure” e, quando acceso, sostituisce i punti di tutti i grafici del periodo con una linea orizzontale per grandezza e il valore della media. Un nuovo periodo riporta lo switch su “Singole misure”. Il cursore scorre in 220 ms e la linea entra in 240 ms. Con movimento ridotto il cambio è immediato.
 
 ### Grafico ingrandito
 
-“Ingrandisci” apre un dialogo a tutta pagina con fondale attenuato e ingresso breve; il corpo della pagina non scorre e il dialogo contiene il proprio scroll. Auto è preselezionato. I controlli permettono di scegliere temperatura, umidità o pressione e Auto/24h/7g/14g/30g sugli stessi campioni già caricati. I periodi seguono le regole della vista principale e l’asse verticale si adatta ai valori validi effettivi. La chiusura avviene con pulsante, Esc o click sul fondale; focus intrappolato/restaurato, scroll bloccato e movimento ridotto sono requisiti.
+“Ingrandisci” apre un dialogo a tutta pagina con fondale attenuato e ingresso breve; il corpo della pagina non scorre e il dialogo contiene il proprio scroll. Il grafico ingrandito conserva il periodo nella vista media e quando è attivo un intervallo personalizzato. Negli altri casi si apre in Auto. I controlli permettono di scegliere temperatura, umidità o pressione e Auto/24h/7g/14g/30g, oltre all’intervallo personalizzato se impostato. La chiusura avviene con pulsante, Esc o click sul fondale; focus intrappolato/restaurato, scroll bloccato e movimento ridotto sono requisiti.
 
 I grafici distinguono le tre grandezze con colori coerenti in entrambi i temi: temperatura arancio, umidità azzurro, pressione lilla. La scelta attiva della grandezza riprende il colore della relativa serie.
 
@@ -198,7 +200,7 @@ Nessun cambio a forme, pesi o ingombri. La rigenerazione e la licenza sono descr
 in `public/fonts/README.md`; confronto browser eseguito anche su temi e quiz.
 # Aggiornamento UX — selezione e lettura dei grafici (27 ottobre 2026)
 
-Un intervallo personalizzato permette di consultare i campioni validi negli ultimi 30 giorni, con scelta locale di data e ora di inizio e fine. Lo stesso intervallo si applica al PDF, che riporta conteggio, minimo e massimo dei campioni tracciati.
+Un intervallo personalizzato permette di consultare i campioni validi negli ultimi 30 giorni, con data e ora di inizio e fine in Europe/Rome. Il minuto finale è incluso fino all’ultimo campione disponibile. Lo stesso intervallo si applica al PDF delle singole misure, che riporta conteggio, minimo e massimo dei campioni tracciati.
 
 ### Rifinitura dei grafici — 30 ottobre 2026
 

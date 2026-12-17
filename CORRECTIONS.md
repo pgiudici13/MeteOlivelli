@@ -590,3 +590,10 @@ Poco dopo mezzanotte civile a Pavia, SunCalc senza un ancoraggio al giorno della
 - **Impatto:** la pagina segnalava genericamente un errore e continuava a mostrare la riga non più presente.
 - **Correzione locale:** dopo un errore di rimozione la pagina rilegge l'elenco; distingue il 404 dagli esiti non confermati e nasconde l'elenco se la rilettura fallisce.
 - **Verifica richiesta:** controllare 404 e risposta persa con backend simulato; build, lint e test frontend. La correzione non è ancora pubblicata.
+
+## Fuso dell’intervallo personalizzato — 17 dicembre 2026
+
+- **Stato:** risolto localmente. Prima della correzione il modulo interpretava i campi `datetime-local` nel fuso del dispositivo, mentre grafici e osservazioni manuali visualizzavano gli orari in Europe/Rome.
+- **Prova sul sito pubblico:** il 16 dicembre, con dispositivo impostato su Europe/Rome, l’intervallo 00:00–23:59 comprende otto campioni fisici. Le statistiche dell’intervallo coincidono con le medie associate all’osservazione manuale (4,3 °C, 77,6%, 1023 hPa). Con dispositivo in UTC, gli stessi orari selezionano 01:00 del 16 dicembre–00:59 del 17 dicembre a Roma. Il campione delle 00:50 viene sostituito da quello delle 00:49 del giorno successivo e le medie diventano 4,6 °C, 78,0%, 1022,4 hPa.
+- **Impatto:** gli stessi orari digitati possono selezionare campioni di due date diverse da quelle intese dall’utente.
+- **Correzione e verifica:** il modulo converte gli estremi in Europe/Rome e include tutto il minuto finale. Test automatici sui cambi d’ora e browser locale a 320 px con fixture sintetiche in Europe/Rome e UTC. Nei due fusi, grafici e tabella delle osservazioni mostrano la stessa media per tutte e tre le grandezze. L’esportazione PDF riceve gli estremi convertiti dallo stesso modulo.

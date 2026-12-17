@@ -44,9 +44,8 @@ function sampleLabel(row: Measurement) {
   return `${formatTime(observationTime(row))}${row.acquisition_kind === 'synthetic' ? ' · dato modellistico / sintetico' : row.measured_at ? '' : ' · acquisizione PC'}`
 }
 
-/** Ogni punto corrisponde a un campione valido, con il suo orario e la sua provenienza. */
-export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMode, until: string, customRange?: { start: number; end: number }, locale = getLocale()) {
-  const dated = rows.filter(row => Number.isFinite(Date.parse(observationTime(row) ?? ''))).sort((a, b) => compareMeasurements(a, b))
+/** Finestra condivisa dalle letture singole e dalla media del periodo. */
+export function prepareChartWindow(rows: Measurement[], mode: ChartMode, until: string, customRange?: { start: number; end: number }, locale = getLocale()) {
   let basis: Period = mode === 'auto' ? '24h' : mode
   let range = customRange
   let note = ''
@@ -55,26 +54,39 @@ export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMod
     if (!Number.isFinite(customRange.start) || !Number.isFinite(customRange.end) || customRange.start >= customRange.end) throw new Error('Intervallo personalizzato non valido')
     basis = customRange.end - customRange.start <= 48 * hour ? '24h' : '7g'
     note = 'Intervallo personalizzato · campioni originali'
-  } else if (mode === 'auto' && dated.length) {
-    const first = Date.parse(observationTime(dated[0])!)
-    const last = Date.parse(observationTime(dated.at(-1)!)!)
-    const span = Math.max(last - first, hour)
-    basis = span <= 24 * hour ? '24h' : '7g'
-    if (span > 168 * hour) {
-      const lastDay = dayKey(last)
-      range = { start: romeMidnight(shiftCivilDay(lastDay, -6)), end: romeMidnight(shiftCivilDay(lastDay, 1)) }
-      note = 'Auto · campioni delle ultime sette date di calendario'
-    } else {
-      range = { start: last - span, end: last }
-      note = 'Auto · campioni originali · intervallo adattato ai dati'
+  } else if (mode === 'auto') {
+    let first = Infinity
+    let last = -Infinity
+    for (const row of rows) {
+      const time = Date.parse(observationTime(row) ?? '')
+      if (!Number.isFinite(time)) continue
+      first = Math.min(first, time)
+      last = Math.max(last, time)
+    }
+    if (Number.isFinite(last)) {
+      const span = Math.max(last - first, hour)
+      basis = span <= 24 * hour ? '24h' : '7g'
+      if (span > 168 * hour) {
+        const lastDay = dayKey(last)
+        range = { start: romeMidnight(shiftCivilDay(lastDay, -6)), end: romeMidnight(shiftCivilDay(lastDay, 1)) }
+        note = 'Auto · campioni delle ultime sette date di calendario'
+      } else {
+        range = { start: last - span, end: last }
+        note = 'Auto · campioni originali · intervallo adattato ai dati'
+      }
     }
   }
 
-  const timeline = chartTimeline(basis, until, range, locale)
-  const selected = dated.filter(row => {
-    const time = Date.parse(observationTime(row)!)
+  return { timeline: chartTimeline(basis, until, range, locale), note }
+}
+
+/** Ogni punto corrisponde a un campione valido, con il suo orario e la sua provenienza. */
+export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMode, until: string, customRange?: { start: number; end: number }, locale = getLocale()) {
+  const { timeline, note } = prepareChartWindow(rows, mode, until, customRange, locale)
+  const selected = rows.filter(row => {
+    const time = Date.parse(observationTime(row) ?? '')
     return time >= timeline.start && time <= timeline.end
-  })
+  }).sort((a, b) => compareMeasurements(a, b))
   const segments = chartSegments(selected, metric).map(segment => segment.map((row): ChartPoint => ({
     id: row.ingestion_id,
     time: Date.parse(observationTime(row)!),

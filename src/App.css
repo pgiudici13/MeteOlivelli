@@ -80,6 +80,13 @@ button { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-contr
 button:hover:not(:disabled) { color: var(--text); }
 .period-picker button { min-width: 86px; color: var(--text); }
 .period-picker button[aria-pressed="true"] { color: var(--contrast-text); background: var(--contrast-bg); border-color: var(--contrast-bg); }
+.chart-display-switch { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding-inline: 10px; text-align: start; }
+.chart-display-switch[aria-checked="false"] .chart-switch-samples,
+.chart-display-switch[aria-checked="true"] .chart-switch-average { color: var(--text); }
+.chart-switch-track { flex: 0 0 38px; height: 22px; display: flex; align-items: center; padding: 2px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-raised); transition: background-color 220ms ease-out, border-color 220ms ease-out; }
+.chart-switch-track::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--secondary); transition: transform 220ms cubic-bezier(.2, .75, .3, 1), background-color 220ms ease-out; }
+.chart-display-switch[aria-checked="true"] .chart-switch-track { background: var(--contrast-bg); border-color: var(--contrast-bg); }
+.chart-display-switch[aria-checked="true"] .chart-switch-track::before { transform: translateX(16px); background: var(--contrast-text); }
 .pdf-export-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
 .pdf-export-controls p { min-height: 1em; margin: 0; color: var(--secondary); font-size: 12px; }
 .pdf-export-controls button { min-height: 44px; }
@@ -88,6 +95,10 @@ button:disabled { cursor: default; opacity: .68; }
 .chart { border: 1px solid var(--border); background: var(--chart-bg); border-radius: var(--radius-card); padding: 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .chart h3 { font: 11px/1.5 ui-monospace, monospace; text-transform: uppercase; }
 .chart-value { font-size: 24px; letter-spacing: -.035em; }
+.chart-value-label { display: block; color: var(--secondary); font-size: 12px; letter-spacing: normal; }
+.hero-instrument .chart-value:has(.chart-value-label) { position: static; width: auto; height: auto; clip-path: none; }
+.chart-mean { transform-origin: 58px center; animation: chart-mean-appear 240ms ease-out both; }
+@keyframes chart-mean-appear { from { opacity: 0; transform: scaleX(.85); } to { opacity: 1; transform: scaleX(1); } }
 .chart svg { display: block; width: 100%; height: auto; min-height: 160px; overflow: visible; outline: none; }
 .chart svg text { font: 10px ui-monospace, monospace; fill: var(--secondary); }
 .chart-gridline { stroke: var(--gridline); stroke-width: 1; }
