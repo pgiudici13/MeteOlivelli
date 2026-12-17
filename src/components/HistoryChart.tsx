@@ -7,7 +7,7 @@ import { useLayoutEffect, useEffect, useId, useRef, useMemo, useState } from 're
 import { createPortal } from 'react-dom'
 import { prepareChart } from '../chart.ts'
 import { collectRangeStatistics } from '../daily-statistics.ts'
-import { animateOnEntrance } from '../motion.ts'
+import { animateOnEntrance, isMotionReduced, subscribeMotionReduced } from '../motion.ts'
 import { formatValue, metrics, periods } from '../weather.ts'
 import { createChartLink } from '../chart-links.ts'
 import { smoothPath } from '../chart-geometry.ts'
@@ -42,15 +42,13 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
   useLayoutEffect(() => {
     const dialog = ref.current
     if (!expanded || !dialog) return
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (preference.matches) return
+    if (isMotionReduced()) return
     const backdrop = dialog.parentElement
     const animations = [animate(dialog, { opacity: [0, 1], transform: ['translateY(12px) scale(0.985)', 'translateY(0px) scale(1)'] }, { duration: 0.26, ease: 'easeOut' })]
     if (backdrop) animations.push(animate(backdrop, { opacity: [0, 1] }, { duration: 0.18, ease: 'easeOut' }))
     const cancel = () => animations.forEach(animation => animation.cancel())
-    const onPreference = () => { if (preference.matches) cancel() }
-    preference.addEventListener('change', onPreference)
-    return () => { preference.removeEventListener('change', onPreference); cancel() }
+    const unsubscribe = subscribeMotionReduced(value => { if (value) cancel() })
+    return () => { unsubscribe(); cancel() }
   }, [expanded])
   useLayoutEffect(() => {
     if (!expanded) return

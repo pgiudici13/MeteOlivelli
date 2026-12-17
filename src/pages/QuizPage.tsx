@@ -3,6 +3,7 @@ import { usePreferences } from '../use-preferences.ts'
 import { AnimatedHeading } from '../components/AnimatedHeading.tsx'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { ThemeToggle } from '../components/ThemeToggle.tsx'
+import { isMotionReduced, subscribeMotionReduced } from '../motion.ts'
 import { BrandMark } from '../components/BrandMark.tsx'
 import { SchoolLogo } from '../components/SchoolLogo.tsx'
 import { SchoolSiteLink } from '../components/SchoolSiteLink.tsx'
@@ -46,12 +47,10 @@ export function QuizPage() {
     const next = (questionIndex + 1) / questions.length
     const previous = previousProgress.current
     previousProgress.current = next
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (preference.matches) return
+    if (isMotionReduced()) return
     const animation = animate(progressRef.current, { transform: [`scaleX(${previous})`, `scaleX(${next})`] }, { duration: 0.45, ease: 'easeOut' })
-    const stop = () => { if (preference.matches) animation.cancel() }
-    preference.addEventListener('change', stop)
-    return () => { preference.removeEventListener('change', stop); animation.cancel() }
+    const unsubscribe = subscribeMotionReduced(value => { if (value) animation.cancel() })
+    return () => { unsubscribe(); animation.cancel() }
   }, [state, questionIndex, questions.length])
   useLayoutEffect(() => {
     if (state === 'playing') {
@@ -78,7 +77,7 @@ export function QuizPage() {
     if (selectedAnswer !== null || !currentQuestion) return
     setSelectedAnswer(answerIndex)
     const point = event.detail === 0 ? undefined : { clientX: event.clientX, clientY: event.clientY }
-    setRipple(getQuizRippleGeometry(event.currentTarget.getBoundingClientRect(), point))
+    setRipple(isMotionReduced() ? null : getQuizRippleGeometry(event.currentTarget.getBoundingClientRect(), point))
     if (answerIndex === currentQuestion.correctIndex) setScore(value => value + 1)
   }
 

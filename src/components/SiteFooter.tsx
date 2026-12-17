@@ -3,6 +3,7 @@ import { usePreferences } from '../use-preferences.ts'
 import { SchoolLogo } from './SchoolLogo.tsx'
 import { SchoolSiteLink } from './SchoolSiteLink.tsx'
 import { SiteLanguageBar } from './DisplayPreferences.tsx'
+import { MotionSetting } from './MotionSetting.tsx'
 
 export function SiteFooter() {
   usePreferences()
@@ -29,6 +30,7 @@ export function SiteFooter() {
         <p>{translate("Liceo Teresio Olivelli · Pavia")}</p>
       </section>
     </div>
+    <div className="footer-preferences"><MotionSetting /></div>
     <div className="footer-bottom">
       <p>{translate("© 2026 Pietro Giudici, Nicholas Borin e Liceo Teresio Olivelli di Pavia.")}</p>
       <p>{translate("Per il codice è proposta la ")}<a href="/LICENSE">{translate("licenza MIT")}</a>{translate(", subordinata all’approvazione dei titolari; marchi e logo scolastico restano dei rispettivi titolari.")}</p>

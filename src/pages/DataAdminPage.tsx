@@ -5,6 +5,7 @@ import { usePreferences } from '../use-preferences.ts'
 import { useCallback, useEffect, useState } from 'react'
 import { BrandMark } from '../components/BrandMark.tsx'
 import { ThemeToggle } from '../components/ThemeToggle.tsx'
+import { isMotionReduced } from '../motion.ts'
 import { dateInput, measurementTime } from '../admin-time.ts'
 import './DataAdminPage.css'
 import { ManualConditions } from './ManualConditions.tsx'
@@ -112,7 +113,7 @@ export function DataAdminPage() {
       pressure_hpa: row.pressure_hpa,
       measured_at: dateInput(row.measured_at),
     })
-    document.getElementById('data-form')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
+    document.getElementById('data-form')?.scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'start' })
   }
 
   async function remove(row: Row) {

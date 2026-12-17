@@ -12,7 +12,7 @@ import { buildGraphsDocument } from '../src/pdf-graphs-document.ts'
 import { measurementAge } from '../src/measurement-age.ts'
 import { describeWeatherChange } from '../src/weather-summary.ts'
 
-const reset = () => updatePreferences({ language: 'it', temperatureUnit: 'C' }, false)
+const reset = () => updatePreferences({ language: 'it', temperatureUnit: 'C', motion: 'auto' }, false)
 const sample = {
   acquisition_kind: 'live', ingestion_id: '00000000-0000-4000-8000-000000000001',
   temperature_c: 0, humidity_pct: 70, pressure_hpa: 1010,
@@ -37,9 +37,11 @@ test('conversione Fahrenheit: gelo, ebollizione, negativi, null e differenze sen
 
 test('preferenze corrotte o sconosciute tornano ai default, le scelte valide sono indipendenti', () => {
   for (const raw of [null, '', '{', 'null', 'false', '[]', '{"language":"xx","temperatureUnit":"Kelvin"}']) {
-    assert.deepEqual(parsePreferences(raw), { language: 'it', temperatureUnit: 'C' })
+    assert.deepEqual(parsePreferences(raw), { language: 'it', temperatureUnit: 'C', motion: 'auto' })
   }
-  assert.deepEqual(parsePreferences('{"language":"de","temperatureUnit":"F"}'), { language: 'de', temperatureUnit: 'F' })
+  assert.deepEqual(parsePreferences('{"language":"de","temperatureUnit":"F"}'), { language: 'de', temperatureUnit: 'F', motion: 'auto' })
+  assert.deepEqual(parsePreferences('{"language":"de","temperatureUnit":"F","motion":"reduce"}'), { language: 'de', temperatureUnit: 'F', motion: 'reduce' })
+  assert.equal(parsePreferences('{"motion":"sconosciuta"}').motion, 'auto')
 })
 
 test('lingua del dispositivo: varianti regionali, ordine di preferenza e italiano come ripiego', () => {
@@ -56,8 +58,8 @@ test('la lingua salvata prevale sul dispositivo; dati assenti o invalidi usano l
   for (const raw of [null, '', '{', 'null', '[]', '{"language":"xx"}']) {
     assert.equal(parsePreferences(raw, 'fr').language, 'fr')
   }
-  assert.deepEqual(parsePreferences('{"temperatureUnit":"F"}', 'de'), { language: 'de', temperatureUnit: 'F' })
-  assert.deepEqual(parsePreferences('{"language":"it","temperatureUnit":"F"}', 'en'), { language: 'it', temperatureUnit: 'F' })
+  assert.deepEqual(parsePreferences('{"temperatureUnit":"F"}', 'de'), { language: 'de', temperatureUnit: 'F', motion: 'auto' })
+  assert.deepEqual(parsePreferences('{"language":"it","temperatureUnit":"F"}', 'en'), { language: 'it', temperatureUnit: 'F', motion: 'auto' })
 })
 
 test('tutte le lingue coprono quiz, spiegazioni e testi statici accessibili', async () => {
@@ -124,7 +126,25 @@ test('PDF localizzati con temperatura convertita una volta, unità coerenti e in
   reset()
   assert.match(history.footer(1, 2).text, /Page 1 of 2/)
   assert.match(graphs.footer(1, 2).text, /Page 1 of 2/)
-  assert.deepEqual(getPreferences(), { language: 'it', temperatureUnit: 'C' })
+  assert.deepEqual(getPreferences(), { language: 'it', temperatureUnit: 'C', motion: 'auto' })
+})
+
+test('la scelta manuale delle animazioni viene salvata e resta compatibile con le vecchie preferenze', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const store = new Map()
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage: { setItem: (key, value) => store.set(key, value), getItem: key => store.get(key) ?? null } } })
+  try {
+    updatePreferences({ language: 'it', temperatureUnit: 'C', motion: 'reduce' })
+    assert.deepEqual(parsePreferences(store.get('meteolivelli-display')).motion, 'reduce')
+    updatePreferences({ language: 'it', temperatureUnit: 'C', motion: 'normal' })
+    assert.deepEqual(parsePreferences(store.get('meteolivelli-display')).motion, 'normal')
+    updatePreferences({ language: 'it', temperatureUnit: 'C', motion: 'auto' })
+    assert.deepEqual(parsePreferences(store.get('meteolivelli-display')).motion, 'auto')
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'window', descriptor)
+    else delete globalThis.window
+    reset()
+  }
 })
 
 test('misura manuale e lettura della stazione restano datate correttamente con valori e PDF in Fahrenheit', async () => {

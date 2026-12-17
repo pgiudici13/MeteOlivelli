@@ -21,6 +21,7 @@ import { readChartLink, readRomeChartRange, romeDateTimeValue } from './chart-li
 import { browserChartPreference, isMetric, orderedMetrics, rememberBrowserChartPreference } from './chart-preferences.ts'
 import { metricExplanations } from './metric-explanations.ts'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
+import { isMotionReduced, subscribeMotionReduced } from './motion.ts'
 import { BrandMark } from './components/BrandMark.tsx'
 import { SchoolLogo } from './components/SchoolLogo.tsx'
 import { SchoolSiteLink } from './components/SchoolSiteLink.tsx'
@@ -74,12 +75,12 @@ function HistoryTable({ rows }: { rows: Measurement[] }) {
   useLayoutEffect(() => {
     if (transition === 'idle' || !tableRef.current) return
     let cancelled = false
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const reduced = isMotionReduced()
     const advance = () => {
       if (cancelled) return
       if (transition === 'exiting') {
         setSelectedDay(nextDay)
-        setTransition(media.matches ? 'idle' : 'entering')
+        setTransition(reduced ? 'idle' : 'entering')
       } else setTransition('idle')
     }
     const sign = direction === 'older' ? 1 : -1
@@ -91,13 +92,12 @@ function HistoryTable({ rows }: { rows: Measurement[] }) {
       transition === 'exiting'
         ? { opacity: [1, 0], transform: ['translateY(0px)', `translateY(${sign * 6}px)`] }
         : { opacity: [0, 1], transform: [`translateY(${-sign * 6}px)`, 'translateY(0px)'] },
-      { duration: media.matches ? 0 : 0.18, delay: media.matches ? 0 : index * 0.025, ease: 'easeOut' }))
+      { duration: reduced ? 0 : 0.18, delay: reduced ? 0 : index * 0.025, ease: 'easeOut' }))
     void Promise.all(animations).then(advance)
-    const onPreference = () => { if (media.matches) advance() }
-    media.addEventListener('change', onPreference)
+    const unsubscribe = subscribeMotionReduced(value => { if (value) advance() })
     return () => {
       cancelled = true
-      media.removeEventListener('change', onPreference)
+      unsubscribe()
       animations.forEach(animation => animation.cancel())
     }
   }, [nextDay, transition, direction])
@@ -106,7 +106,7 @@ function HistoryTable({ rows }: { rows: Measurement[] }) {
     if (transition !== 'idle' || target < 0 || target >= pages || target === current) return
     setRequestedDate(days[target].key)
     setDateError('')
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (isMotionReduced()) {
       setSelectedDay(target === 0 ? null : days[target].key)
       return
     }

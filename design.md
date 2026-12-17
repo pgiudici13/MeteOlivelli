@@ -273,3 +273,9 @@ Sezione dedicata sotto le misure: ultimo cielo, pioggia e vento in tre colonne; 
 ### Fenomeno osservato giornalmente
 
 In `/data` il fenomeno è scelto nel modulo delle osservazioni: “altro” apre una descrizione e “nessuna” nasconde l’intensità. Nella home l’ultimo fenomeno appare con la data dell’osservazione e nella cronologia, distinto dalle previsioni.
+
+### Riduzione automatica delle animazioni e controllo in testata — 17 dicembre 2026
+
+Il footer condiviso include il selettore accessibile delle animazioni, con tre scelte: “Animazioni: auto” (predefinita), “Riduci animazioni” e “Animazioni normali”. La scelta è salvata sul dispositivo e prevale sull’automatico. In modalità automatica le animazioni si riducono se il sistema lo chiede, se il browser non supporta le animazioni usate o se il dispositivo è debole (al massimo 2 core o 2 GB, risparmio dati, rete 2G o slow 2G). La decisione si aggiorna al cambio di preferenza, connessione o risparmio dati.
+
+La modalità ridotta è impostata prima del primo disegno tramite `data-reduce-motion="true"` sul documento. Spegne animazioni, transizioni e scorrimento morbido, ferma gli effetti già avviati, mostra subito i contenuti, disegna i grafici senza rivelazione progressiva, nasconde il cursore decorativo e non attiva il riflesso sul bordo; cielo e particelle restano statici. Layout, palette, focus, testi e dati non cambiano. Il selettore mantiene altezza minima 44 px e va a capo sugli schermi stretti.

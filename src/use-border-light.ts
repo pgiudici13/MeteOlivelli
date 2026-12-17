@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
+import { isMotionReduced, subscribeMotionReduced } from './motion.ts'
 
 const targets = '.hero-instrument, .panel:not(.history-section):not(.chronology-section):not(.forecast-section), .chart, .forecast-card, .daily-stat-card, .comparison-card, .info-flow, .info-periods article, .info-trust-grid article, .info-people article, .data-admin-login, .data-admin-form, .sky-caption, button:not(:disabled):not(.privacy-settings):not(.privacy-inline-settings), .hero-link, .back-to-top, .section-jump-nav a, .route-not-found-link'
 
 export function useBorderLight() {
   useEffect(() => {
     const pointer = window.matchMedia('(hover: hover) and (pointer: fine)')
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let active: HTMLElement | null = null
     let frame = 0
     let x = 0
@@ -25,16 +25,15 @@ export function useBorderLight() {
     const draw = () => {
       frame = 0
       if (!active) return
-      const blend = reduced.matches ? 1 : 0.2
-      x += (targetX - x) * blend
-      y += (targetY - y) * blend
+      x += (targetX - x) * 0.2
+      y += (targetY - y) * 0.2
       active.style.setProperty('--light-x', `${x}px`)
       active.style.setProperty('--light-y', `${y}px`)
       if (Math.abs(targetX - x) + Math.abs(targetY - y) > 0.25) frame = requestAnimationFrame(draw)
     }
 
     const move = (event: PointerEvent) => {
-      if (!pointer.matches || event.pointerType === 'touch') return clear()
+      if (!pointer.matches || isMotionReduced() || event.pointerType === 'touch') return clear()
       // I campi nativi e le azioni testuali mantengono il proprio hover/focus.
       if (event.target instanceof Element && event.target.closest('input, select, textarea, button:disabled, .privacy-settings, .privacy-inline-settings')) return clear()
       let element = event.target instanceof Element ? event.target.closest<HTMLElement>(targets) : null
@@ -53,13 +52,14 @@ export function useBorderLight() {
         active.style.setProperty('--light-x', `${x}px`)
         active.style.setProperty('--light-y', `${y}px`)
       }
-      if (!frame && (reduced.matches || Math.abs(targetX - x) + Math.abs(targetY - y) > 0.25)) frame = requestAnimationFrame(draw)
+      if (!frame && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.25) frame = requestAnimationFrame(draw)
     }
 
     const leaveTarget = (event: PointerEvent) => {
       if (!(event.relatedTarget instanceof Node) || !active?.contains(event.relatedTarget)) clear()
     }
 
+    const unsubscribe = subscribeMotionReduced(value => { if (value) clear() })
     document.addEventListener('pointermove', move, { passive: true })
     document.addEventListener('pointerout', leaveTarget)
     document.addEventListener('scroll', clear, { capture: true, passive: true })
@@ -67,6 +67,7 @@ export function useBorderLight() {
     window.addEventListener('resize', clear)
     pointer.addEventListener('change', clear)
     return () => {
+      unsubscribe()
       clear()
       document.removeEventListener('pointermove', move)
       document.removeEventListener('pointerout', leaveTarget)

@@ -317,6 +317,10 @@ button:disabled { cursor: default; opacity: .68; }
   .forecast-card { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+:root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+:root[data-reduce-motion="true"] { scroll-behavior: auto; }
+:root[data-reduce-motion="true"] .cursor-ring { display: none; }
+:root[data-reduce-motion="true"] [data-border-light]::before { opacity: 0; }
 
 /* Navigazione ad ancore e microinterazioni; lo scroll manuale resta nativo. */
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
@@ -403,6 +407,7 @@ button, .hero-link, .back-to-top, .section-jump-nav a, .route-not-found-link { -
 @media (prefers-reduced-motion: reduce) {
   [data-entrance-pending] { opacity: 1; }
 }
+:root[data-reduce-motion="true"] [data-entrance-pending] { opacity: 1; }
 
 
 .chart-time-gridline { stroke: var(--gridline); stroke-width: 1; }
@@ -411,6 +416,11 @@ button, .hero-link, .back-to-top, .section-jump-nav a, .route-not-found-link { -
 
 .theme-toggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); color: var(--text); background: var(--surface-raised); border-color: var(--border); font-size: 19px; line-height: 1; }
 .theme-toggle:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
+.motion-setting { display: inline-flex; min-width: 0; }
+.motion-setting select { min-height: 44px; max-width: 190px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-raised); color: var(--text); font: 12px/1.25 Inter, ui-sans-serif, sans-serif; }
+@media (max-width: 760px) { .motion-setting { flex: 1 1 150px; max-width: 220px; } .motion-setting select { width: 100%; max-width: none; } }
+@media (max-width: 450px) { .motion-setting { flex: 1 1 100%; max-width: none; } }
+.footer-preferences { display: flex; flex-wrap: wrap; margin-top: 28px; }
 @media (max-width: 450px) { .period-picker { gap: 6px; } .period-picker button { padding-inline: 6px; } }
 @media (max-width: 760px) {
   .site-header { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 16px; row-gap: 12px; }

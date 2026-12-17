@@ -5,7 +5,9 @@ import { AnalyticsConsent } from './components/AnalyticsConsent.tsx'
 import { PageErrorBoundary } from './components/PageErrorBoundary.tsx'
 import './index.css'
 import { SiteRoute } from './SiteRoute.tsx'
+import { installMotionPreference } from './motion.ts'
 
+installMotionPreference()
 void initializeLanguage().catch(() => {}).then(() => {
   createRoot(document.getElementById('root')!, {
     // Gli errori catturati hanno una schermata di recupero, senza dettagli nei log.

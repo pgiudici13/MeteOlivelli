@@ -12,6 +12,8 @@
 
 > **Fase 7 / UI-01, modifica locale:** gli intervalli personalizzati seguono Europe/Rome. Lo switch animato dei grafici è spento per impostazione iniziale e abilita la media generale dei campioni validi del periodo. Per una giornata intera coincide con la media della tabella delle osservazioni manuali.
 
+> **17 dicembre 2026 — Fase 7 / UI-01, compatibilità e movimento:** su segnalazione dell’utente, le misure usano un annullamento con fallback compatibile con i browser per Windows 7; la build ha un target minimo dichiarato e le animazioni si adattano in automatico a browser e dispositivo. Il footer offre “Animazioni: auto / Riduci animazioni / Animazioni normali”. Esiti e limiti in [tasks.md](tasks.md#compatibilità-browser-e-riduzione-animazioni--17-dicembre-2026).
+
 > **17 dicembre 2026 — Fase 7 / UI-01, modifica locale:** su richiesta, i grafici e i PDF tracciano ogni campione valido al suo orario in tutti i periodi. Auto usa le ultime sette date di calendario se lo storico supera sette giorni. I periodi manuali usano la finestra mobile completa e includono anche i campioni notturni. Esiti in [tasks.md](tasks.md#ui-01--costruire-la-dashboard-italiana-essenziale).
 
 > **7 dicembre 2026 — modifica locale:** su richiesta, la correzione di visualizzazione delle temperature fisiche passa a −3 °C per lo stesso possibile irraggiamento. La correzione non è una calibrazione verificata; restano invariati dati originali, sintetici, previsioni, PDF e amministrazione.

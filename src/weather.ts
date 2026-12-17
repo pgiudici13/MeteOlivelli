@@ -117,16 +117,44 @@ export function parsePage(value: unknown): ReadPage {
   return { items, next_cursor: value.next_cursor, until: value.until, time_basis: value.time_basis as ReadPage['time_basis'] }
 }
 
-export async function readPage(params: URLSearchParams, signal: AbortSignal, request: typeof fetch = fetch): Promise<ReadPage> {
-  const response = await request(`${READ_ENDPOINT}?${params}`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    credentials: 'omit', headers: { Accept: 'application/json' },
-  })
-  if (!response.ok) {
-    await response.body?.cancel()
-    throw new Error('Letture temporaneamente non disponibili')
+/** Annullamento condiviso con scadenza, senza dipendere da AbortSignal.any/timeout. */
+export function createRequestSignal(parent: AbortSignal, timeoutMs = 10000) {
+  const controller = new AbortController()
+  let settled = false
+  const cleanup = () => {
+    if (settled) return
+    settled = true
+    clearTimeout(timer)
+    parent.removeEventListener('abort', onParentAbort)
   }
-  return parsePage(await response.json())
+  const abort = (reason?: unknown) => {
+    if (controller.signal.aborted) return
+    if (reason === undefined) controller.abort()
+    else controller.abort(reason)
+    cleanup()
+  }
+  const onParentAbort = () => abort(parent.reason)
+  const timer = setTimeout(() => abort(), timeoutMs)
+  if (parent.aborted) abort(parent.reason)
+  else parent.addEventListener('abort', onParentAbort, { once: true })
+  return { signal: controller.signal, cleanup }
+}
+
+export async function readPage(params: URLSearchParams, signal: AbortSignal, request: typeof fetch = fetch): Promise<ReadPage> {
+  const requestSignal = createRequestSignal(signal)
+  try {
+    const response = await request(`${READ_ENDPOINT}?${params}`, {
+      signal: requestSignal.signal,
+      credentials: 'omit', headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new Error('Letture temporaneamente non disponibili')
+    }
+    return parsePage(await response.json())
+  } finally {
+    requestSignal.cleanup()
+  }
 }
 export type PageReader = typeof readPage
 

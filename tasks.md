@@ -898,3 +898,12 @@ Attività di verifica e correzione nelle Fasi 5–8, senza rinumerarle. Commit/p
 
 - [x] Aggiornata localmente a −3 °C la correzione delle temperature fisiche visualizzate e la nota tradotta.
 - [x] Superato npm run check: build, lint, budget, 197 test frontend, 59 test backend e 28 test uploader.
+
+## Compatibilità browser e riduzione animazioni — 17 dicembre 2026
+
+- [x] Sostituito `AbortSignal.any`/`AbortSignal.timeout` nella lettura misure con helper compatibile, timeout 10 s, annullamento del chiamante e pulizia.
+- [x] Aggiunto rilevamento automatico di capacità e dispositivo (`src/capabilities.ts`) con riduzione del movimento per preferenza di sistema, API mancanti, device debole, risparmio dati o rete 2G; aggiornamento al cambio di condizioni.
+- [x] Aggiunto selettore “Animazioni: auto / Riduci animazioni / Animazioni normali” nel footer, salvato; applicato a ingressi, grafici, cronologia, quiz, cielo, cursore, riflessi e scorrimento.
+- [x] Impostato in build il target minimo Chrome/Edge 109, Firefox 115 e Safari 15; Speed Insights caricato solo con i tipi di prestazione richiesti.
+- [x] Superati build, lint, budget e 207 test frontend (inclusi capacità, timeout, annullamento, fallback senza API native e salvataggio della preferenza). Anteprima locale con API reale: misura visibile; “Riduci animazioni” salva la scelta e porta transizioni e cielo a nessuna animazione.
+- [ ] Collaudo su un PC Windows 7 reale e verifica del messaggio Speed Insights in produzione. Nessuna pubblicazione, modifica a servizi o commit eseguiti.

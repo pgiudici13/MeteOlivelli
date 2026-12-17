@@ -1,10 +1,12 @@
+import { motionSettings, type MotionSetting } from './capabilities.ts'
 export const languages = ['it', 'en', 'es', 'fr', 'de'] as const
 export type Language = typeof languages[number]
 export type TemperatureUnit = 'C' | 'F'
-export type Preferences = { language: Language; temperatureUnit: TemperatureUnit }
+export type Preferences = { language: Language; temperatureUnit: TemperatureUnit; motion: MotionSetting }
 export const preferenceKey = 'meteolivelli-display'
 export const locales: Record<Language, string> = { it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' }
-const initial: Preferences = { language: 'it', temperatureUnit: 'C' }
+const initial: Preferences = { language: 'it', temperatureUnit: 'C', motion: 'auto' }
+const isMotionSetting = (value: unknown): value is MotionSetting => motionSettings.includes(value as MotionSetting)
 let current: Preferences = initial
 const listeners = new Set<() => void>()
 
@@ -23,7 +25,11 @@ export function parsePreferences(raw: string | null, fallbackLanguage: Language 
     const value: unknown = JSON.parse(raw ?? 'null')
     if (!value || typeof value !== 'object') return fallback
     const entry = value as Record<string, unknown>
-    return { language: languages.includes(entry.language as Language) ? entry.language as Language : fallbackLanguage, temperatureUnit: entry.temperatureUnit === 'F' ? 'F' : 'C' }
+    return {
+      language: languages.includes(entry.language as Language) ? entry.language as Language : fallbackLanguage,
+      temperatureUnit: entry.temperatureUnit === 'F' ? 'F' : 'C',
+      motion: isMotionSetting(entry.motion) ? entry.motion : 'auto',
+    }
   } catch { return fallback }
 }
 export const getPreferences = () => current
@@ -33,12 +39,17 @@ export function subscribePreferences(listener: () => void) {
   return () => { listeners.delete(listener) }
 }
 export function updatePreferences(value: Preferences, persist = true) {
-  if (current.language === value.language && current.temperatureUnit === value.temperatureUnit) return
-  current = value
+  const next: Preferences = {
+    language: value.language,
+    temperatureUnit: value.temperatureUnit,
+    motion: isMotionSetting(value.motion) ? value.motion : current.motion,
+  }
+  if (current.language === next.language && current.temperatureUnit === next.temperatureUnit && current.motion === next.motion) return
+  current = next
   const documentTarget = (globalThis as { document?: { documentElement: { lang: string } } }).document
-  if (documentTarget) documentTarget.documentElement.lang = value.language
+  if (documentTarget) documentTarget.documentElement.lang = next.language
   if (persist) {
-    try { window.localStorage.setItem(preferenceKey, JSON.stringify(value)) } catch { /* La scelta resta attiva nella pagina. */ }
+    try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)) } catch { /* La scelta resta attiva nella pagina. */ }
   }
   for (const listener of listeners) listener()
 }

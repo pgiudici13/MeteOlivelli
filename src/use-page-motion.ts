@@ -1,14 +1,13 @@
 import { useLayoutEffect } from 'react'
 import { animate } from 'motion/mini'
 import type { AnimationPlaybackControls } from 'motion'
-import { animateOnEntrance, entranceTiming } from './motion.ts'
+import { animateOnEntrance, entranceTiming, isMotionReduced, subscribeMotionReduced } from './motion.ts'
 import { useBorderLight } from './use-border-light.ts'
 
 /** Un solo insieme di listener, anche per i controlli creati dopo una lettura. */
 export function usePageMotion() {
   useBorderLight()
   useLayoutEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     const running = new Map<Element, AnimationPlaybackControls>()
     const touched = new Set<HTMLElement>()
     const cleanups: (() => void)[] = []
@@ -25,7 +24,7 @@ export function usePageMotion() {
     function feedback(element: HTMLElement, filter: string) {
       touched.add(element)
       running.get(element)?.stop()
-      if (media.matches) { element.style.removeProperty('filter'); return }
+      if (isMotionReduced()) { element.style.removeProperty('filter'); return }
       const animation = animate(element, { filter }, { duration: 0.14, ease: 'easeOut' })
       running.set(element, animation)
       void animation.then(() => {
@@ -53,15 +52,15 @@ export function usePageMotion() {
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     window.addEventListener('blur', reset)
-    media.addEventListener('change', reset)
+    const unsubscribe = subscribeMotionReduced(value => { if (value) reset() })
     return () => {
+      unsubscribe()
       reset()
       cleanups.forEach(cleanup => cleanup())
       document.removeEventListener('pointerdown', down)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       window.removeEventListener('blur', reset)
-      media.removeEventListener('change', reset)
     }
   }, [])
 }

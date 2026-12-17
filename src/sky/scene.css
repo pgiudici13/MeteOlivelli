@@ -40,6 +40,7 @@
 .site-shell:has(.weather-scene) .history-section, .site-shell:has(.weather-scene) .chronology-section, .site-shell:has(.weather-scene) .forecast-section { background: transparent; box-shadow: none; }
 @media (max-width: 760px) { .sky-caption { margin: -30px 0 24px; } .sky-clouds { filter: blur(16px); } }
 @media (prefers-reduced-motion: reduce) { .weather-scene *, .weather-scene, .site-shell:has(.weather-scene) .panel, .site-shell:has(.weather-scene) .hero-instrument, .site-shell:has(.weather-scene) .chart { animation: none !important; transition: none !important; } }
+:root[data-reduce-motion="true"] .weather-scene *, :root[data-reduce-motion="true"] .weather-scene, :root[data-reduce-motion="true"] .site-shell:has(.weather-scene) .panel, :root[data-reduce-motion="true"] .site-shell:has(.weather-scene) .hero-instrument, :root[data-reduce-motion="true"] .site-shell:has(.weather-scene) .chart { animation: none !important; transition: none !important; }
 
 .weather-scene.is-preview, .weather-scene.is-preview * { transition: none !important; }
 

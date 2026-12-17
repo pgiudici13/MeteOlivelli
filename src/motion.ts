@@ -1,12 +1,54 @@
 import type { AnimationPlaybackControls } from 'motion'
+import { subscribeRuntimeConditions, runtimeMotionInput, shouldReduceMotion } from './capabilities.ts'
+import { getPreferences, subscribePreferences } from './preferences.ts'
+
+let installed = false
+let reducedNow = false
+const listeners = new Set<(reduced: boolean) => void>()
+
+function calculateReducedMotion() {
+  const input = runtimeMotionInput()
+  return shouldReduceMotion(getPreferences().motion, input.systemReduced, input.capabilities, input.signals)
+}
+
+function applyMotionPreference() {
+  const next = calculateReducedMotion()
+  const documentTarget = (globalThis as { document?: { documentElement: { dataset: Record<string, string | undefined> } } }).document
+  if (documentTarget) documentTarget.documentElement.dataset.reduceMotion = next ? 'true' : 'false'
+  if (next === reducedNow) return
+  reducedNow = next
+  for (const listener of listeners) listener(next)
+}
+
+/** Installa una sola volta il controllo condiviso di preferenza, browser e dispositivo. */
+export function installMotionPreference() {
+  if (installed) return
+  installed = true
+  reducedNow = calculateReducedMotion()
+  const documentTarget = (globalThis as { document?: { documentElement: { dataset: Record<string, string | undefined> } } }).document
+  if (documentTarget) documentTarget.documentElement.dataset.reduceMotion = reducedNow ? 'true' : 'false'
+  subscribePreferences(applyMotionPreference)
+  subscribeRuntimeConditions(applyMotionPreference)
+}
+
+export function isMotionReduced() {
+  installMotionPreference()
+  return reducedNow
+}
+
+export function subscribeMotionReduced(listener: (reduced: boolean) => void) {
+  installMotionPreference()
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 
 // Preparazione prima del paint; senza supporto o con movimento ridotto resta tutto visibile.
 export function animateOnEntrance(element: Element, play: () => AnimationPlaybackControls[], restore?: () => void) {
-  const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
   let animations: AnimationPlaybackControls[] = []
   let observer: IntersectionObserver | undefined
   const cancel = () => {
     animations.forEach(animation => animation.cancel())
+    animations = []
     restore?.()
   }
   const show = () => element.removeAttribute('data-entrance-pending')
@@ -15,20 +57,20 @@ export function animateOnEntrance(element: Element, play: () => AnimationPlaybac
     cancel()
     observer?.disconnect()
   }
-  const onPreference = () => {
-    if (preference.matches) {
+  const onPreference = (reduced: boolean) => {
+    if (reduced) {
       show()
       cancel()
       observer?.disconnect()
     }
   }
-  if (!preference.matches && 'IntersectionObserver' in window && 'animate' in Element.prototype) {
+  if (!isMotionReduced() && 'IntersectionObserver' in window && 'animate' in Element.prototype) {
     element.setAttribute('data-entrance-pending', '')
     observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         observer?.disconnect()
         try {
-          if (!preference.matches) animations = play()
+          if (!isMotionReduced()) animations = play()
         } finally {
           show()
         }
@@ -37,12 +79,12 @@ export function animateOnEntrance(element: Element, play: () => AnimationPlaybac
     observer.observe(element)
   }
   element.addEventListener('focusin', revealForFocus)
-  preference.addEventListener('change', onPreference)
+  const unsubscribe = subscribeMotionReduced(onPreference)
   return () => {
     show()
     observer?.disconnect()
     element.removeEventListener('focusin', revealForFocus)
-    preference.removeEventListener('change', onPreference)
+    unsubscribe()
     cancel()
   }
 }

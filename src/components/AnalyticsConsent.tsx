@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { inject } from '@vercel/analytics'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { areAnalyticsEnabled, filterAnalyticsEvent, loadGoogleAnalytics, readAnalyticsConsent, revokeAnalyticsConsent, saveAnalyticsConsent, setAnalyticsTrackingEnabled, subscribeAnalyticsConsent } from '../analytics.ts'
+import { supportsSpeedInsights } from '../capabilities.ts'
 
 export function AnalyticsConsent() {
   usePreferences()
@@ -66,6 +67,6 @@ export function AnalyticsConsent() {
           </>)}
       </div>
     </section>)}
-    {translate(areAnalyticsEnabled(consent) && <SpeedInsights beforeSend={filterAnalyticsEvent} />)}
+    {translate(areAnalyticsEnabled(consent) && supportsSpeedInsights() && <SpeedInsights beforeSend={filterAnalyticsEvent} />)}
   </>
 }

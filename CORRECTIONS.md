@@ -5,6 +5,18 @@ Ultima verifica: 27 ottobre 2026. Audit finale: COR-033–COR-046 riprodotti e c
 Stati ammessi: `aperto`, `in analisi`, `risolto`, `non riproducibile`.
 Priorità: alta (perdita dati/accesso indebito/blocco), media (funzione compromessa), bassa (problema circoscritto con alternativa praticabile).
 
+## COR-060 — Misurazioni non caricate sui browser per Windows 7
+
+- **Stato:** corretto localmente il 17 dicembre 2026; verifica su PC Windows 7 reale da completare.
+- **Prova e impatto:** l’utente segnala che il sito si apre ma le misurazioni non compaiono su computer con Windows 7. In `src/weather.ts` la lettura usava `AbortSignal.any` e `AbortSignal.timeout`; `AbortSignal.any` manca su Chrome/Edge 109, ultimi browser per Windows 7, e su Firefox 115. La richiesta delle misure fallisce mentre il resto della pagina può aprirsi. Il messaggio “Deprecated API for given entry type” riguarda `PerformanceObserver` e non è la causa del blocco.
+- **Correzione e verifica:** aggiunto un helper con `AbortController`, timer e listener, con pulizia; test Node per scadenza, annullamento, pulizia e lettura senza le due API native. Build con target Chrome/Edge 109, Firefox 115 e Safari 15. Test frontend, build, lint e budget superati; anteprima locale con API reale mostra la misura. Sui browser senza i tipi di prestazione richiesti Speed Insights non viene caricato. Collaudo sul PC della scuola e verifica del messaggio in produzione restano da fare.
+
+## COR-061 — Animazioni pesanti senza impostazione locale
+
+- **Stato:** corretto localmente il 17 dicembre 2026.
+- **Prova e impatto:** l’utente chiede un’impostazione “Riduci animazioni” per i PC poco potenti. Il sito seguiva solo la preferenza del sistema; su un dispositivo debole o con browser datato le animazioni restavano attive.
+- **Correzione e verifica:** rilevamento automatico di capacità, memoria, core, risparmio dati e connessione; selettore nel footer con Automatico, Riduci animazioni e Animazioni normali, salvato nel browser. La modalità ridotta ferma anche animazioni già in corso e disattiva cursore, riflessi, cielo, grafici e transizioni. Build, lint, budget e 207 test frontend superati; in anteprima locale la scelta viene salvata e transizioni e cielo passano a nessuna animazione. Dispositivi fisici non verificati.
+
 ## COR-059 — Grafici escludono misure storiche datate
 
 - **Stato:** corretto localmente il 17 novembre 2026.

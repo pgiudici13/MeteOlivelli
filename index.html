@@ -40,6 +40,27 @@
         if (favicon) favicon.href = theme === 'light' ? '/favicon-light.svg?v=4' : '/favicon-dark.svg?v=4'
       }
     </script>
+    <script>
+      try {
+        let motion = null
+        try {
+          const saved = JSON.parse(localStorage.getItem('meteolivelli-display') || 'null')
+          if (saved && (saved.motion === 'reduce' || saved.motion === 'normal' || saved.motion === 'auto')) motion = saved.motion
+        } catch {}
+        const mediaOk = typeof matchMedia === 'function'
+        const systemReduce = mediaOk ? matchMedia('(prefers-reduced-motion: reduce)').matches : true
+        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+        const limited = (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2)
+          || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2)
+          || Boolean(connection && connection.saveData)
+          || Boolean(connection && (connection.effectiveType === 'slow-2g' || connection.effectiveType === '2g'))
+        const canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function'
+        const reduce = motion === 'reduce' ? true : motion === 'normal' ? false : systemReduce || !mediaOk || !canAnimate || limited
+        document.documentElement.dataset.reduceMotion = reduce ? 'true' : 'false'
+      } catch {
+        document.documentElement.dataset.reduceMotion = 'true'
+      }
+    </script>
     <title>MeteOlivelli | Meteo scolastico a Pavia</title>
   </head>
   <body>
