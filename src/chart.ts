@@ -1,5 +1,6 @@
 import { getLocale } from './preferences.ts'
-import { chartSegments, formatTime, isSuspect, observationTime } from './weather.ts'
+import { dayKey, shiftCivilDay } from './daily-statistics.ts'
+import { chartSegments, compareMeasurements, formatTime, observationTime } from './weather.ts'
 import type { Period, ChartMode, Measurement, Metric } from './weather.ts'
 
 const hour = 3600000
@@ -30,119 +31,56 @@ export function chartTimeline(period: Period, until: string, range?: { start: nu
   return { start, end, ticks, startLabel: boundaryLabel.format(start), endLabel: boundaryLabel.format(end) }
 }
 
-const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
-function localParts(time: number) {
-  return Object.fromEntries(calendar.formatToParts(time).filter(part => part.type !== 'literal').map(part => [part.type, part.value]))
+function romeMidnight(day: string) {
+  const utcMidnight = Date.parse(`${day}T00:00:00Z`)
+  // A mezzanotte Roma è sempre a UTC+1 o UTC+2 per le date delle misurazioni.
+  return dayKey(utcMidnight - 2 * hour) === day ? utcMidnight - 2 * hour : utcMidnight - hour
 }
-function dayKey(time: number) {
-  const p = localParts(time)
-  return `${p.year}-${p.month}-${p.day}`
-}
-function zonedTime(day: string, hours: number) {
-  const target = Date.parse(`${day}T00:00:00Z`) + hours * hour
-  let guess = target
-  for (let pass = 0; pass < 3; pass++) {
-    const p = localParts(guess)
-    const local = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second))
-    guess += target - local
-  }
-  return guess
-}
-export type ChartSource = 'live' | 'historical' | 'synthetic' | 'unknown'
-export type ChartSourceCounts = Record<ChartSource, number>
-export interface ChartPoint { id: string; time: number; value: number; count: number; label: string; sources: ChartSourceCounts }
 
-function sourceCounts(row: Measurement): ChartSourceCounts {
-  return { live: row.acquisition_kind === 'live' ? 1 : 0, historical: row.acquisition_kind === 'historical' ? 1 : 0, synthetic: row.acquisition_kind === 'synthetic' ? 1 : 0, unknown: row.acquisition_kind === undefined ? 1 : 0 }
-}
+export type ChartSource = NonNullable<Measurement['acquisition_kind']> | 'unknown'
+export interface ChartPoint { id: string; time: number; value: number; label: string; source: ChartSource }
+
 function sampleLabel(row: Measurement) {
   return `${formatTime(observationTime(row))}${row.acquisition_kind === 'synthetic' ? ' · dato modellistico / sintetico' : row.measured_at ? '' : ' · acquisizione PC'}`
 }
 
-/** I punti medi sono derivati per il grafico: non diventano eventi nella cronologia. */
+/** Ogni punto corrisponde a un campione valido, con il suo orario e la sua provenienza. */
 export function prepareChart(rows: Measurement[], metric: Metric, mode: ChartMode, until: string, customRange?: { start: number; end: number }, locale = getLocale()) {
+  const dated = rows.filter(row => Number.isFinite(Date.parse(observationTime(row) ?? ''))).sort((a, b) => compareMeasurements(a, b))
+  let basis: Period = mode === 'auto' ? '24h' : mode
+  let range = customRange
+  let note = ''
+
   if (customRange) {
     if (!Number.isFinite(customRange.start) || !Number.isFinite(customRange.end) || customRange.start >= customRange.end) throw new Error('Intervallo personalizzato non valido')
-    const selected = rows.filter(row => {
-      const time = observationTime(row)
-      return time && Date.parse(time) >= customRange.start && Date.parse(time) <= customRange.end
-    })
-    const segments = chartSegments(selected, metric).map(segment => segment.map(row => ({
-      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: sampleLabel(row), sources: sourceCounts(row),
-    })))
-    const duration = customRange.end - customRange.start
-    return { segments, timeline: chartTimeline(duration <= 2 * 24 * hour ? '24h' : '7g', until, customRange, locale), averaged: false, note: 'Intervallo personalizzato · campioni originali' }
-  }
-  const candidates = rows.filter(row => observationTime(row) !== null)
-  const dated = candidates
-  const first = dated.length ? Date.parse(observationTime(dated[0])!) : Date.parse(until)
-  const last = dated.length ? Date.parse(observationTime(dated[dated.length - 1])!) : Date.parse(until)
-  const averaged = mode === 'auto' ? last - first > 7 * 24 * hour : mode !== '24h'
-  if (!averaged) {
-    const segments = chartSegments(dated, metric).map(segment => segment.map(row => ({
-      id: row.ingestion_id, time: Date.parse(observationTime(row)!), value: row[metric] as number, count: 1, label: sampleLabel(row), sources: sourceCounts(row),
-    })))
+    basis = customRange.end - customRange.start <= 48 * hour ? '24h' : '7g'
+    note = 'Intervallo personalizzato · campioni originali'
+  } else if (mode === 'auto' && dated.length) {
+    const first = Date.parse(observationTime(dated[0])!)
+    const last = Date.parse(observationTime(dated.at(-1)!)!)
     const span = Math.max(last - first, hour)
-    const range = mode === 'auto' && dated.length ? { start: last - span, end: last } : undefined
-    const basis = mode === 'auto' ? (span <= 24 * hour ? '24h' : '7g') : mode
-    return { segments, timeline: chartTimeline(basis, until, range, locale), averaged, note: mode === 'auto' ? 'Auto · campioni originali · intervallo adattato ai dati' : '' }
-  }
-  const finalDay = dayKey(mode === 'auto' ? last : Date.parse(until))
-  const shiftDay = (offset: number) => new Date(Date.parse(`${finalDay}T00:00:00Z`) + offset * 24 * hour).toISOString().slice(0, 10)
-  const days = mode === 'auto' ? 7 : mode === '7g' ? 7 : mode === '14g' ? 14 : 30
-  const firstOffset = 1 - days
-  const start = zonedTime(shiftDay(firstOffset), 0)
-  const end = zonedTime(shiftDay(1), 0)
-  const selected = dated.filter(row => {
-    const time = Date.parse(observationTime(row)!)
-    return time >= start && time < end
-  })
-  const buckets = new Map<string, { sum: number; count: number; sources: ChartSourceCounts }>()
-  const addToBucket = (key: string, row: Measurement) => {
-    let bucket = buckets.get(key) ?? { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
-    const physical = row.acquisition_kind === 'live' || row.acquisition_kind === 'historical'
-    if (row.acquisition_kind === 'synthetic' && bucket.sources.live + bucket.sources.historical > 0) return
-    if (physical && bucket.sources.synthetic > 0) bucket = { sum: 0, count: 0, sources: { live: 0, historical: 0, synthetic: 0, unknown: 0 } }
-    bucket.sum += row[metric] as number
-    bucket.count++
-    for (const [kind, count] of Object.entries(sourceCounts(row)) as [ChartSource, number][]) bucket.sources[kind] += count
-    buckets.set(key, bucket)
-  }
-  for (const row of selected) {
-    const time = Date.parse(observationTime(row)!)
-    if (row[metric] === null || isSuspect(row, metric)) continue
-    const local = localParts(time)
-    const localHour = Number(local.hour)
-    if (mode !== 'auto' && (localHour < 9 || localHour >= 18)) continue
-    if (mode === 'auto') {
-      const band = localHour < 12 ? 0 : localHour < 17 ? 1 : 2
-      const key = `${local.year}-${local.month}-${local.day}/${band}`
-      addToBucket(key, row)
+    basis = span <= 24 * hour ? '24h' : '7g'
+    if (span > 168 * hour) {
+      const lastDay = dayKey(last)
+      range = { start: romeMidnight(shiftCivilDay(lastDay, -6)), end: romeMidnight(shiftCivilDay(lastDay, 1)) }
+      note = 'Auto · campioni delle ultime sette date di calendario'
     } else {
-      const key = `${local.year}-${local.month}-${local.day}`
-      addToBucket(key, row)
+      range = { start: last - span, end: last }
+      note = 'Auto · campioni originali · intervallo adattato ai dati'
     }
   }
-  const segments: ChartPoint[][] = []
-  let segment: ChartPoint[] = []
-  for (let offset = firstOffset; offset <= 0; offset++) {
-    const day = shiftDay(offset)
-    const keys = mode === 'auto' ? ['0', '1', '2'] : ['day']
-    keys.forEach((bandIndex) => {
-      const key = mode === 'auto' ? `${day}/${bandIndex}` : day
-      const bucket = buckets.get(key)
-      if (!bucket) {
-        if (segment.length) segments.push(segment)
-        segment = []
-        return
-      }
-      const label = mode === 'auto' ? ['Mattina 00–12', 'Primo pomeriggio 12–17', 'Sera 17–24'][Number(bandIndex)] : '09:00–18:00'
-      const middle = mode === 'auto' ? [6, 14.5, 20.5][Number(bandIndex)] : 13.5
-      segment.push({ id: key, time: zonedTime(day, middle), value: bucket.sum / bucket.count, count: bucket.count, label: `${day.split('-').reverse().join('/')} · ${label} · media di ${bucket.count} campioni${bucket.sources.synthetic ? ' · dati modellistici / sintetici' : ''}`, sources: bucket.sources })
-    })
-  }
-  if (segment.length) segments.push(segment)
-  const timelinePeriod = mode === 'auto' ? '7g' : mode
-  const note = mode === 'auto' ? 'Auto · ultime 7 giornate disponibili · medie per fascia 00–12 / 12–17 / 17–24' : `Media giornaliera 09:00–18:00 · ${days} giorni`
-  return { segments, timeline: chartTimeline(timelinePeriod, until, { start, end }, locale), averaged, note }
+
+  const timeline = chartTimeline(basis, until, range, locale)
+  const selected = dated.filter(row => {
+    const time = Date.parse(observationTime(row)!)
+    return time >= timeline.start && time <= timeline.end
+  })
+  const segments = chartSegments(selected, metric).map(segment => segment.map((row): ChartPoint => ({
+    id: row.ingestion_id,
+    time: Date.parse(observationTime(row)!),
+    value: row[metric] as number,
+    label: sampleLabel(row),
+    source: row.acquisition_kind ?? 'unknown',
+  })))
+  return { segments, timeline, note }
 }

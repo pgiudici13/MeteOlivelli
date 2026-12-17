@@ -94,11 +94,11 @@ export function InfoPage() {
           <h2 id="reading-title">{translate("Ogni grafico racconta un intervallo preciso.")}</h2>
           <p>{translate("Il valore in evidenza è l’ultima lettura disponibile nell’archivio. Per interpretarla, controlla l’orario riportato e lo stato di aggiornamento.")}</p>
           <div className="info-periods">
-            <article><span>{translate("24 ore")}</span><p>{translate("Mostra i singoli campioni, senza medie.")}</p></article>
-            <article><span>{translate("7, 14 e 30 giorni")}</span><p>{translate("Mostrano la media giornaliera dei valori validi raccolti fra le 09:00 e le 18:00, ora di Roma.")}</p></article>
-            <article><span>{translate("Auto")}</span><p>{translate("Adatta l’asse allo storico breve; oltre sette giorni riassume le ultime sette date in tre fasce: 00–12, 12–17 e 17–24.")}</p></article>
+            <article><span>{translate("24 ore")}</span><p>{translate("Mostra i campioni delle ultime 24 ore.")}</p></article>
+            <article><span>{translate("7, 14 e 30 giorni")}</span><p>{translate("Mostrano i campioni di tutte le ore nel periodo selezionato.")}</p></article>
+            <article><span>{translate("Auto")}</span><p>{translate("Auto adatta l’asse allo storico breve. Se lo storico supera sette giorni, mostra le ultime sette date di calendario.")}</p></article>
           </div>
-          <p>{translate("Le medie servono a leggere l’andamento: non sono nuove misurazioni e non sostituiscono le righe originali della cronologia.")}</p>
+          <p>{translate("Ogni punto mostra un singolo campione valido al suo orario in Europe/Rome, in qualsiasi periodo.")}</p>
           <a className="hero-link" href="/home#history-title">{translate("Esplora grafici e cronologia ")}<span aria-hidden="true">↗</span></a>
         </section>
 

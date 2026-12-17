@@ -63,6 +63,7 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
   const prepared = useMemo(() => until ? prepareChart(rows, shownMetric.key, shownPeriod, until, expanded ? undefined : customRange ?? undefined, locales[language]) : null, [rows, shownMetric.key, shownPeriod, until, customRange, expanded, language])
   const segments = prepared?.segments ?? []
   const points = segments.flat()
+  const hasSynthetic = points.some(point => point.source === 'synthetic')
   const values = points.map(point => point.value)
   const min = values.length ? Math.min(...values) : 0
   const max = values.length ? Math.max(...values) : 1
@@ -78,7 +79,7 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
   const svgPoints = (segment: typeof points) => segment.map(point => ({ x: x(point), y: y(point) }))
   const last = points.at(-1)
   // Una nuova serie riparte; polling invariato e render estranei non riavviano il disegno.
-  const seriesKey = segments.map(segment => segment.map(row => `${row.id}:${row.time}:${row.value}:${row.count}`).join('|')).join('/')
+  const seriesKey = segments.map(segment => segment.map(row => `${row.id}:${row.time}:${row.value}`).join('|')).join('/')
   const revealStart = points.length ? x(points[0]) - 4 : 54
   const revealWidth = points.length ? x(points[points.length - 1]) - revealStart + 4 : 286
   useLayoutEffect(() => {
@@ -147,8 +148,8 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
         }} aria-label={translate(`Copia il link al grafico di ${shownMetric.name}`)}>{translate("Condividi ↗")}</button>)}
       </div>
       {translate(shareMessage && <p className="chart-share-message small" role="status">{translate(shareMessage)}</p>)}
-      <p className="chart-value">{translate(prepared?.averaged && <span className="chart-average-label">{translate("Ultima media · ")}</span>)}{translate(last ? `${formatValue(last.value, shownMetric.key)} ${displayUnit(shownMetric.key)}` : 'Nessun valore disponibile')}</p>
-      {points.some(point => point.sources.synthetic > 0) && <p className="small">{translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}</p>}
+      <p className="chart-value">{translate(last ? `${formatValue(last.value, shownMetric.key)} ${displayUnit(shownMetric.key)}` : 'Nessun valore disponibile')}</p>
+      {hasSynthetic && <p className="small">{translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}</p>}
       {translate(loading || error || !points.length || !timeline ? (
         <div className="chart-empty">{translate(loading ? 'Caricamento del grafico…' : error ? 'Grafico temporaneamente non disponibile.' : rows.length ? 'Nessun valore valido da tracciare. Consulta i campioni nella tabella.' : 'Il grafico apparirà quando saranno disponibili misure in questo periodo.')}</div>
       ) : (
@@ -165,7 +166,7 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
             const index = active ? points.indexOf(active) : points.length - 1
             selectPoint(event.key === 'Home' ? 0 : event.key === 'End' ? points.length - 1 : index + (event.key === 'ArrowLeft' ? -1 : 1))
           }} aria-labelledby={`${id}-title ${id}-desc`}>
-          <desc id={`${id}-desc`}>{translate(points.length)} {translate(prepared?.averaged ? 'medie giornaliere calcolate dai campioni validi' : 'campioni validi')}{translate(", minimo ")}{translate(formatValue(min, shownMetric.key))}{translate(" e massimo ")}{translate(formatValue(max, shownMetric.key))} {translate(displayUnit(shownMetric.key))}. {translate(prepared?.averaged ? 'Asse orizzontale: giorni in Europe/Rome; ogni punto è una media del periodo indicato.' : 'Asse orizzontale: ora della misura, acquisizione PC o orario modellistico, Europe/Rome.')}{' '}{points.some(point => point.sources.synthetic > 0) && translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}{' '}{translate('Valori assenti o sospetti interrompono la linea.')}{' '}{translate(new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(start))}{translate(" – ")}{translate(new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(end))}</desc>
+          <desc id={`${id}-desc`}>{translate(points.length)} {translate('campioni validi')}{translate(", minimo ")}{translate(formatValue(min, shownMetric.key))}{translate(" e massimo ")}{translate(formatValue(max, shownMetric.key))} {translate(displayUnit(shownMetric.key))}. {translate('Asse orizzontale: ora della misura, acquisizione PC o orario modellistico, Europe/Rome.')}{' '}{hasSynthetic && translate('Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.')}{' '}{translate('Valori assenti o sospetti interrompono la linea.')}{' '}{translate(new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(start))}{translate(" – ")}{translate(new Intl.DateTimeFormat(getLocale(), { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(end))}</desc>
       <defs>
         <clipPath id={`${id}-reveal`}><rect className="chart-reveal-mask" x={revealStart} y="12" width={revealWidth} height="168" /></clipPath>
         <linearGradient id={`${id}-area`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--tone)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--tone)" stopOpacity="0" /></linearGradient>
@@ -179,8 +180,8 @@ export function HistoryChart({ metric, rows, loading, error, period, until, cust
             return <g key={index}><line x1="58" x2="336" y1={position} y2={position} className="chart-gridline" /><text x="0" y={position + 4}>{translate(formatValue(high - index * (high - low) / 3, shownMetric.key))}</text></g>
           }))}
           <g clipPath={`url(#${id}-reveal)`} className="chart-series">{translate(segments.map((segment, index) => <g key={index}>
-            {translate(segment.length > 1 && <><path d={`${smoothPath(svgPoints(segment))} L${x(segment.at(-1)!)},176 L${x(segment[0])},176 Z`} className="chart-area" fill={`url(#${id}-area)`} />{segment.slice(1).map((point, i) => <path key={point.id} d={smoothPath(svgPoints([segment[i], point]))} className={`chart-line${point.sources.synthetic || segment[i].sources.synthetic ? ' chart-line-estimate' : ''}`} />)}</>)}
-            {translate(segment.map(row => <circle key={row.id} cx={x(row)} cy={y(row)} r="2.6" className={`chart-point${row.sources.synthetic ? ' chart-point-estimate' : ''}`}><title>{translate(row.label)} · {translate(formatValue(row.value, shownMetric.key))} {translate(displayUnit(shownMetric.key))}</title></circle>))}
+            {translate(segment.length > 1 && <><path d={`${smoothPath(svgPoints(segment))} L${x(segment.at(-1)!)},176 L${x(segment[0])},176 Z`} className="chart-area" fill={`url(#${id}-area)`} />{segment.slice(1).map((point, i) => <path key={point.id} d={smoothPath(svgPoints([segment[i], point]))} className={`chart-line${point.source === 'synthetic' || segment[i].source === 'synthetic' ? ' chart-line-estimate' : ''}`} />)}</>)}
+            {translate(segment.map(row => <circle key={row.id} cx={x(row)} cy={y(row)} r="2.6" className={`chart-point${row.source === 'synthetic' ? ' chart-point-estimate' : ''}`}><title>{translate(row.label)} · {translate(formatValue(row.value, shownMetric.key))} {translate(displayUnit(shownMetric.key))}</title></circle>))}
           </g>))}</g>
           {translate(active && <g className="chart-selection" aria-hidden="true">
             <line x1={x(active)} x2={x(active)} y1="16" y2="176" />

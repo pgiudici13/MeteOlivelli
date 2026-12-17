@@ -2,7 +2,7 @@
 
 **7 dicembre 2026:** sotto la didascalia dell'ultima lettura compare una nota sulla correzione fissa di −3 °C applicata alle temperature fisiche nella pagina, con distinzione per dati modellistici, previsioni e PDF.
 
-**30 novembre 2026:** nei grafici i dati modellistici o sintetici sono riconoscibili con punti vuoti e tratti tratteggiati; una legenda compare anche nel grafico principale e in quello ingrandito quando tali punti sono presenti. I punti fisici restano pieni. Le medie privilegiano le misure fisiche nella stessa fascia senza mescolarle ai sintetici.
+I grafici mostrano i campioni fisici con punti pieni. I campioni modellistici o sintetici si riconoscono dai punti vuoti e dai tratti tratteggiati. Quando sono presenti, la legenda compare anche nel grafico principale, nella vista ingrandita e nel PDF.
 
 In `/data`, la riga di ogni osservazione manuale include il comando Rimuovi accanto a Modifica, con conferma prima della cancellazione.
 
@@ -104,19 +104,17 @@ Il test visuale non certifica WCAG, prestazioni su telefono reale, funzionamento
 
 La maschera della serie sostituisce il tratteggio animato normalizzato che produceva segmenti separati nel grafico iniziale. Linee, area e punti vengono scoperti insieme con avanzamento lineare; le interruzioni per campioni nulli/sospetti rimangono parte dei dati, non artefatti del disegno. Assi e testi restano esterni alla maschera.
 
-La scala orizzontale copre l’intera finestra API fino a `until`, non il solo intervallo fra primo e ultimo campione: 24 ore, 168 ore o 720 ore. Le linee fanno riferimento al calendario Europe/Rome: ogni 6 ore locali per 24h, ogni mezzanotte per 7g; nella vista 30g linee giornaliere attenuate e lunedì evidenziati come separatori settimanali. Le etichette interne sono diradate e tenute lontane dagli estremi per evitare sovrapposizioni; nessun valore aggiunto negli intervalli vuoti. Il cambio ora è gestito dal fuso, non assumendo che le mezzanotti siano sempre distanti 24 ore.
+Nelle viste manuali la scala orizzontale copre l’intera finestra fino a `until` (24, 168, 336 o 720 ore). Le linee seguono il calendario Europe/Rome, ogni 6 ore locali per 24h e a ogni mezzanotte nelle altre viste, con i lunedì evidenziati in 14g e 30g. Le etichette interne sono diradate e tenute lontane dagli estremi per evitare sovrapposizioni. I separatori seguono il cambio d’ora.
 
-## Auto predefinito e medie per fascia
+## Auto predefinito e campioni singoli
 
 Auto è la selezione iniziale per tutti e quattro i grafici. Per contenere il trasferimento si caricano al massimo i 30 giorni precedenti l’ultima lettura disponibile, anche se la stazione è ferma da tempo; non si deve far sembrare fresca una misura vecchia. Nell’orizzonte caricato, con estensione fino a sette giorni l’asse si adatta al primo/ultimo campione: due giorni restano due giorni. Un campione singolo ha una finestra minima di un’ora. Oltre sette giorni si mostrano le ultime sette date di calendario disponibili in Europe/Rome.
 
-Nella vista aggregata, per ogni giorno si calcola la media aritmetica dei valori validi disponibili in tre fasce concordate: **mattina 00–12, primo pomeriggio 12–17, sera 17–24**. La notte è inclusa nella mattina su indicazione dell’utente. Ogni campo esclude i propri null/sospetti; una fascia senza valori validi interrompe la curva. Non si mescolano campioni di prova e live nelle medie: Auto privilegia le letture live quando disponibili. Le medie sono derivate in memoria e non inserite nel database né nella cronologia; tooltip con fascia e numero di contributi, dicitura “Ultima media” e minimo/massimo delle medie. Le posizioni temporali sono i centri delle fasce, non nuovi timestamp di misura.
-
-Le viste manuali comprendono 24h/7g/14g/30g: 24h mostra i campioni originali; 7g/14g/30g mostrano una media per giorno fra le 09:00 incluse e le 18:00 escluse in Europe/Rome. La cronologia Auto conserva i campioni originali dei 30 giorni caricati. I pulsanti sono cinque e devono restare utilizzabili a 320 px. La maschera lineare e gli ingressi sono stati accelerati ai tempi della tabella; movimento ridotto e assenza di lampeggi restano obbligatori.
+Auto, le viste 24h/7g/14g/30g e l’intervallo personalizzato tracciano un punto per ogni campione valido, a tutte le ore. Il tooltip indica l’orario della misura o, quando manca, l’acquisizione sul PC. Per i campioni modellistici indica l’orario associato al modello e la provenienza. Valori assenti o sospetti interrompono la curva. I cinque pulsanti devono restare utilizzabili a 320 px.
 
 ### Grafico ingrandito
 
-“Ingrandisci” apre un dialogo a tutta pagina con fondale attenuato e ingresso breve; il corpo della pagina non scorre e il dialogo contiene il proprio scroll. Auto è preselezionato. I controlli permettono di scegliere temperatura, umidità o pressione e Auto/24h/7g/14g/30g sugli stessi campioni già caricati. Auto mantiene la finestra/aggregazione definita sopra e l’asse verticale si adatta ai valori validi effettivi. La chiusura avviene con pulsante, Esc o click sul fondale; focus intrappolato/restaurato, scroll bloccato e movimento ridotto sono requisiti.
+“Ingrandisci” apre un dialogo a tutta pagina con fondale attenuato e ingresso breve; il corpo della pagina non scorre e il dialogo contiene il proprio scroll. Auto è preselezionato. I controlli permettono di scegliere temperatura, umidità o pressione e Auto/24h/7g/14g/30g sugli stessi campioni già caricati. I periodi seguono le regole della vista principale e l’asse verticale si adatta ai valori validi effettivi. La chiusura avviene con pulsante, Esc o click sul fondale; focus intrappolato/restaurato, scroll bloccato e movimento ridotto sono requisiti.
 
 I grafici distinguono le tre grandezze con colori coerenti in entrambi i temi: temperatura arancio, umidità azzurro, pressione lilla. La scelta attiva della grandezza riprende il colore della relativa serie.
 
@@ -154,7 +152,7 @@ La route `/info` accompagna il lettore in cinque tappe: progetto, stazione e per
 
 La sezione team include l’invito a scrivere e un indirizzo sottolineato che apre la composizione in Gmail; il link va a capo sugli schermi stretti e segnala la nuova scheda.
 
-Il percorso dei dati è una sequenza numerata di sensori, Arduino, archivio e sito, presentata come organizzazione del progetto senza attestare il funzionamento continuativo della stazione. Una legenda testuale distingue misura fisica, acquisizione sul PC e ricezione server. Le viste 24 ore, 7/14/30 giorni e Auto sono spiegate senza far passare le medie per nuove misure. Sezioni in superfici neutre, bordi sottili e tipografia del sito; griglie a due colonne su desktop e a colonna singola su mobile. Il flusso tecnico diventa una griglia 2×2 sugli schermi stretti. Colori semantici seguono entrambi i temi, link restano sottolineabili/focalizzabili e non sono introdotte animazioni aggiuntive.
+Il percorso dei dati è una sequenza numerata di sensori, Arduino, archivio e sito, presentata come organizzazione del progetto senza attestare il funzionamento continuativo della stazione. Una legenda testuale distingue misura fisica, acquisizione sul PC e ricezione server. La guida spiega quali campioni singoli mostra ogni periodo. Sezioni in superfici neutre, bordi sottili e tipografia del sito; griglie a due colonne su desktop e a colonna singola su mobile. Il flusso tecnico diventa una griglia 2×2 sugli schermi stretti. Colori semantici seguono entrambi i temi, link restano sottolineabili/focalizzabili e non sono introdotte animazioni aggiuntive.
 
 
 ## Cronologia e PDF — correzioni locali del 23 ottobre 2026
@@ -170,7 +168,7 @@ Revisione locale richiesta dall’utente: `motion/mini` gestisce ingressi, diseg
 - Informazioni e Privacy: sezioni autonome in ingresso una sola volta, 420 ms e +10 px. La Home conserva observer individuali per le schede; postilla fuori dagli effetti.
 - Pulsanti abilitati e CTA restano fermi: Motion anima un lieve cambio di luminosità durante la pressione e il ritorno in 140 ms. Un solo insieme di listener con cleanup gestisce anche i controlli dinamici. Le risposte quiz conservano il proprio ripple e le animazioni dedicate.
 - Cronologia: uscita e ingresso delle righe in 180 ms per fase, ritardo 25 ms fra righe; la fase successiva segue il completamento effettivo, senza timer a durata stimata. Movimento ridotto anche durante un passaggio completa subito il cambio.
-- Grafici: maschera lineare in 700 ms e griglia in 220 ms conservate, ora tramite Motion. Il puntatore o il tocco selezionano il punto più vicino; focus e frecce scorrono i punti, Home/End raggiungono gli estremi, Escape chiude la selezione. Un cursore verticale e una didascalia mostrano soltanto il valore e l’etichetta del punto esistente, incluse le medie dichiarate. Nessuna curva o misura intermedia creata.
+- Grafici: maschera lineare in 700 ms e griglia in 220 ms tramite Motion. Il puntatore o il tocco selezionano il punto più vicino. Con il focus, le frecce scorrono i punti, Home/End raggiungono gli estremi ed Escape chiude la selezione. Il cursore e la didascalia mostrano il valore e l’etichetta del campione selezionato.
 
 Con movimento ridotto gli ingressi e le microinterazioni sono esclusi e gli effetti in corso vengono cancellati; focus rivela subito il contenuto. Le larghezze applicate alla maschera da Motion vengono ripristinate prima di nuove serie e al cambio preferenza. Scroll manuale nativo e controlli HTML conservati. Evidenze locali con fixture sintetiche in [motion-verification](docs/motion-verification/results.json); nessuna nuova pubblicazione.
 
@@ -200,7 +198,7 @@ Nessun cambio a forme, pesi o ingombri. La rigenerazione e la licenza sono descr
 in `public/fonts/README.md`; confronto browser eseguito anche su temi e quiz.
 # Aggiornamento UX — selezione e lettura dei grafici (27 ottobre 2026)
 
-I riepiloghi numerici nei report considerano minimo, massimo, media ponderata sul numero dei campioni e variazione fra gli ultimi due punti. Se i punti sono aggregati, la variazione confronta le aggregazioni e la media usa il peso dei campioni che compongono ciascun punto. Un intervallo personalizzato permette di consultare i campioni originali negli ultimi 30 giorni, con scelta locale di data e ora di inizio/fine. Lo stesso intervallo è applicato al PDF; non è prevista esportazione CSV.
+Un intervallo personalizzato permette di consultare i campioni validi negli ultimi 30 giorni, con scelta locale di data e ora di inizio e fine. Lo stesso intervallo si applica al PDF, che riporta conteggio, minimo e massimo dei campioni tracciati.
 
 ### Rifinitura dei grafici — 30 ottobre 2026
 

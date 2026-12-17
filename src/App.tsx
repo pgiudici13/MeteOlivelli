@@ -357,10 +357,9 @@ function App() {
         <p className="small">{translate("La scelta viene ricordata solo su questo dispositivo. Tutti e tre i grafici restano disponibili.")}</p>
         <div className="chart-grid" aria-busy={historyLoading}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
         <p className="small">{translate("Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.")}</p>
-        <details className="chart-methodology"><summary>{translate("Come leggere i grafici e le medie")}</summary>
-          <p>{translate("La vista di 24 ore mostra tutti i campioni. Le viste da 7, 14 e 30 giorni mostrano medie giornaliere dei campioni validi acquisiti fra le 09:00 e le 18:00 (Europe/Rome).")}</p>
-          <p>{translate("In Auto, lo storico breve mostra i campioni originali; oltre 7 giorni mostra le medie per fascia dell’ultima settimana disponibile. Un intervallo personalizzato e la cronologia mostrano i campioni originali.")}</p>
-          <p>{translate("Nelle medie di ciascuna fascia si usano le misure della stazione quando disponibili; altrimenti si possono usare dati modellistici. I dati modellistici non entrano nelle statistiche o nei record della stazione.")}</p>
+        <details className="chart-methodology"><summary>{translate("Come leggere i grafici")}</summary>
+          <p>{translate("Ogni punto mostra un singolo campione valido al suo orario in Europe/Rome, in qualsiasi periodo.")}</p>
+          <p>{translate("Auto adatta l’asse allo storico breve. Se lo storico supera sette giorni, mostra le ultime sette date di calendario.")}</p>
           <p>{translate("Misure assenti o indicate come «probabili errate» interrompono il tracciato. Rimangono consultabili nella cronologia.")}</p>
         </details>
       </section></Reveal>

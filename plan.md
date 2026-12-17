@@ -8,6 +8,8 @@
 
 # Piano di progetto — MeteOlivelli
 
+> **17 dicembre 2026 — Fase 7 / UI-01, modifica locale:** su richiesta, i grafici e i PDF tracciano ogni campione valido al suo orario in tutti i periodi. Auto usa le ultime sette date di calendario se lo storico supera sette giorni. I periodi manuali usano la finestra mobile completa e includono anche i campioni notturni. Esiti in [tasks.md](tasks.md#ui-01--costruire-la-dashboard-italiana-essenziale).
+
 > **7 dicembre 2026 — modifica locale:** su richiesta, la correzione di visualizzazione delle temperature fisiche passa a −3 °C per lo stesso possibile irraggiamento. La correzione non è una calibrazione verificata; restano invariati dati originali, sintetici, previsioni, PDF e amministrazione.
 
 > **2 dicembre 2026 — modifica locale:** su richiesta, la correzione di visualizzazione delle temperature fisiche passa a −2,5 °C per lo stesso possibile irraggiamento. Ambito e limiti restano quelli della modifica precedente; non è una calibrazione verificata. Non pubblicata.

@@ -401,7 +401,6 @@ button, .hero-link, .back-to-top, .section-jump-nav a, .route-not-found-link { -
 .chart-time-gridline.minor { opacity: .35; }
 .chart-time-gridline.major { stroke-dasharray: 2 4; opacity: .8; }
 
-.chart-average-label { display: block; font-size: 10px; letter-spacing: 0; color: var(--secondary); }
 .theme-toggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); color: var(--text); background: var(--surface-raised); border-color: var(--border); font-size: 19px; line-height: 1; }
 .theme-toggle:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
 @media (max-width: 450px) { .period-picker { gap: 6px; } .period-picker button { padding-inline: 6px; } }

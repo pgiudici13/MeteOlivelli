@@ -21,8 +21,8 @@ test('cronologia estesa solo su richiesta senza nascondere il download PDF', () 
 
 test('spiegazioni tecniche dei grafici disponibili su richiesta', () => {
   assert.match(app, /<details className="chart-methodology">/)
-  assert.match(app, /Come leggere i grafici e le medie/)
-  assert.match(app, /09:00 e le 18:00/)
+  assert.match(app, /Come leggere i grafici/)
+  assert.match(app, /Ogni punto mostra un singolo campione valido al suo orario/)
 })
 
 test('navigazione rapida collega le sei sezioni realmente presenti', () => {

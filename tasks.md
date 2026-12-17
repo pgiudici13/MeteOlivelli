@@ -350,6 +350,8 @@ La mancanza del CSV non blocca setup, disegno concettuale, struttura e verifiche
 
 ### UI-01 — Costruire la dashboard italiana essenziale
 
+- [x] **17 dicembre 2026, grafici a campioni singoli.** Pull completato con `main` già allineato a `origin/main`. Grafici e PDF mostrano ogni campione valido al suo orario in tutti i periodi. In Auto lo storico lungo resta limitato alle ultime sette date in Europe/Rome. Build, lint, budget, 198 test frontend e verifica Chrome locale con fixture sintetiche superati. Verificati i cinque periodi predefiniti, la vista ingrandita e il download PDF. Modifica locale da pubblicare.
+
 - **Revisione locale Motion — 23 ottobre 2026:** dipendenza `motion`, ingressi/titoli per parole, microinterazioni dei controlli e paginazione basata sul completamento effettivo. SVG esplorabili con mouse/tocco e tastiera, mantenendo punti originali e medie dichiarate. Movimento ridotto e cleanup conservati. Build/lint e 74 test frontend superati; cinque scenari Chrome locali con fixture sintetiche, quattro route, temi chiaro/scuro e reflow 320/390/1280 px; nessun errore JavaScript non gestito. [Evidenze](docs/motion-verification/results.json), [specifiche](design.md#motion-e-interazioni--23-ottobre-2026). Nessun commit/push/deploy eseguito.
 
 - [x] **Stato: dashboard implementata, pubblicata e verificata il 22 ottobre 2026; collaudo della stazione reale separato.**

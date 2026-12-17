@@ -13,7 +13,6 @@ test('intervallo personalizzato mostra soltanto campioni originali compresi nei 
   const origin = Date.parse('2026-10-20T12:00:00Z')
   const rows = [row(origin, 10), row(origin + 3600000, 11), row(origin + 7200000, 12)]
   const result = prepareChart(rows, 'temperature_c', '30g', at(origin + 7200000), { start: origin + 3600000, end: origin + 7200000 })
-  assert.equal(result.averaged, false)
   assert.deepEqual(result.segments.flat().map(point => point.value), [11, 12])
   assert.equal(result.timeline.start, origin + 3600000)
 })
