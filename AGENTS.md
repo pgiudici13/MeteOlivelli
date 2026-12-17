@@ -62,7 +62,7 @@ Leggere prima queste regole e `git status`, poi soltanto i documenti necessari a
 | [src/App.tsx](src/App.tsx) | Struttura pagina, ultime misure, filtri, cronologia e postilla |
 | [src/index.css](src/index.css), [src/App.css](src/App.css) | Font/base e presentazione responsive, stati e riflessi |
 | `src/forecast.ts`, `forecast.worker.ts`, `forecast-feed.ts`, `use-forecast.ts`, `components/ForecastSection.tsx` | Modello statistico locale, ammissione/verifica, worker, lettura fisica indipendente e UI delle stime; specifica in `docs/backend.md` |
-| [src/chart.ts](src/chart.ts) | Finestre, Auto adattivo, singoli campioni e separatori di calendario in Europe/Rome |
+| [src/chart.ts](src/chart.ts) | Finestre, Auto adattivo, medie per fascia e separatori di calendario in Europe/Rome |
 | [src/weather.ts](src/weather.ts) | Contratto pubblico, provenienza, formati, serie e freschezza |
 | [src/weather-feed.ts](src/weather-feed.ts), [src/use-weather.ts](src/use-weather.ts) | Letture, paginazione, recupero, finestre e ciclo polling/visibilità |
 | [src/components/HistoryChart.tsx](src/components/HistoryChart.tsx) | Grafici SVG accessibili e disegno progressivo dei campioni |

@@ -8,6 +8,8 @@
 
 # Piano di progetto — MeteOlivelli
 
+> **Fase 7 / UI-01, ripristino locale richiesto:** grafici e PDF tornano al comportamento del commit `66acf5e`. Lo switch è rimosso e le viste lunghe riprendono le medie originali. La correzione Windows 7 del commit `1e58475` è parte della base del ripristino. Esiti in [tasks.md](tasks.md#ui-01--costruire-la-dashboard-italiana-essenziale).
+
 > **Fase 7 / UI-01, modifica locale:** lo switch alterna ultima misura e media nel valore sopra ogni grafico. La curva e gli indicatori interattivi continuano a mostrare le singole misure.
 
 > **Fase 7 / UI-01, modifica locale:** gli intervalli personalizzati seguono Europe/Rome. Lo switch animato dei grafici è spento per impostazione iniziale e abilita la media generale dei campioni validi del periodo. Per una giornata intera coincide con la media della tabella delle osservazioni manuali.

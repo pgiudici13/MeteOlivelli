@@ -47,7 +47,7 @@ h3 { font-size: 14px; font-weight: 400; line-height: 1.4; }
 .instrument-time { font: 10px/1.5 ui-monospace, monospace; color: var(--secondary); }
 .next-measurement-note { margin: 4px 0 0; color: var(--muted); font: 10px/1.45 ui-monospace, monospace; }
 .hero-instrument .chart { border: 0; background: transparent; padding: 0; margin-top: 24px; --tone: var(--accent); gap: 0; }
-.hero-instrument .chart h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hero-instrument .chart h3, .hero-instrument .chart-value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hero-instrument .chart-gridline { stroke: var(--gridline); }
 .hero-instrument .chart svg { min-height: 190px; }
 .hero-instrument .chart-empty { min-height: 190px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 46px, var(--gridline) 47px, transparent 48px); place-content: center; text-align: center; padding: 32px; font-size: 12px; }
@@ -80,13 +80,6 @@ button { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-contr
 button:hover:not(:disabled) { color: var(--text); }
 .period-picker button { min-width: 86px; color: var(--text); }
 .period-picker button[aria-pressed="true"] { color: var(--contrast-text); background: var(--contrast-bg); border-color: var(--contrast-bg); }
-.chart-display-switch { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding-inline: 10px; text-align: start; }
-.chart-display-switch[aria-checked="false"] .chart-switch-samples,
-.chart-display-switch[aria-checked="true"] .chart-switch-average { color: var(--text); }
-.chart-switch-track { flex: 0 0 38px; height: 22px; display: flex; align-items: center; padding: 2px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-raised); transition: background-color 220ms ease-out, border-color 220ms ease-out; }
-.chart-switch-track::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--secondary); transition: transform 220ms cubic-bezier(.2, .75, .3, 1), background-color 220ms ease-out; }
-.chart-display-switch[aria-checked="true"] .chart-switch-track { background: var(--contrast-bg); border-color: var(--contrast-bg); }
-.chart-display-switch[aria-checked="true"] .chart-switch-track::before { transform: translateX(16px); background: var(--contrast-text); }
 .pdf-export-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
 .pdf-export-controls p { min-height: 1em; margin: 0; color: var(--secondary); font-size: 12px; }
 .pdf-export-controls button { min-height: 44px; }
@@ -95,7 +88,6 @@ button:disabled { cursor: default; opacity: .68; }
 .chart { border: 1px solid var(--border); background: var(--chart-bg); border-radius: var(--radius-card); padding: 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .chart h3 { font: 11px/1.5 ui-monospace, monospace; text-transform: uppercase; }
 .chart-value { font-size: 24px; letter-spacing: -.035em; }
-.chart-value-label { display: block; color: var(--secondary); font-size: 12px; letter-spacing: normal; }
 .chart svg { display: block; width: 100%; height: auto; min-height: 160px; overflow: visible; outline: none; }
 .chart svg text { font: 10px ui-monospace, monospace; fill: var(--secondary); }
 .chart-gridline { stroke: var(--gridline); stroke-width: 1; }
@@ -414,6 +406,7 @@ button, .hero-link, .back-to-top, .section-jump-nav a, .route-not-found-link { -
 .chart-time-gridline.minor { opacity: .35; }
 .chart-time-gridline.major { stroke-dasharray: 2 4; opacity: .8; }
 
+.chart-average-label { display: block; font-size: 10px; letter-spacing: 0; color: var(--secondary); }
 .theme-toggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); color: var(--text); background: var(--surface-raised); border-color: var(--border); font-size: 19px; line-height: 1; }
 .theme-toggle:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
 .motion-setting { display: inline-flex; min-width: 0; }

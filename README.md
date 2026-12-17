@@ -32,7 +32,7 @@ La dashboard mostra temperatura, umidità e pressione, grafici e cronologia con 
 
 Le condizioni meteorologiche osservate manualmente sono distinte dalle misure dei sensori e dalle condizioni modellistiche. La home mostra l’ultima osservazione, il fenomeno indicato e uno storico con riepilogo; `/data` consente la gestione autenticata e propone suggerimenti Open-Meteo applicabili solo su scelta. Il codice del repository confronta le medie valide della stessa giornata civile in Europe/Rome. Nell’ultimo rilascio verificato il 25 novembre il confronto usava invece la misura fisica più vicina e mostrava la distanza temporale; verificare il deploy per confermare la pubblicazione del nuovo confronto. I record precedenti senza fenomeno indicato restano tali. [Dettagli e limiti](docs/frontend.md).
 
-I grafici sul sito e nei PDF distinguono i dati sintetici, comprese le ricostruzioni Open-Meteo, con punti vuoti, linee tratteggiate e legenda. Ultime misure, cronologia, statistiche, record e previsioni usano i campioni della stazione ammessi per ciascuna funzione. [Contratto ed evidenze](docs/data-preview.md).
+I dati sintetici restano identificati come tali nel backend e non vengono presentati come osservazioni: la UI pubblica, i PDF e le stime li escludono. Il numero di record sintetici presenti nel database può cambiare; non è un indicatore delle misure disponibili dalla stazione. [Contratto ed evidenze](docs/data-preview.md).
 
 Le misure inserite manualmente sono identificate come tali e, se ammesse, possono comparire nella dashboard, nei grafici e nelle previsioni. Le statistiche e i record della stazione escludono gli inserimenti manuali.
 
@@ -40,9 +40,9 @@ Il backend Supabase (database, RPC e funzioni di ingestione/lettura) è configur
 
 Il repository documenta rilasci e verifiche con date e ambiti distinti. Le procedure operative e di qualità sono raccolte in [docs/operations.md](docs/operations.md) e [docs/qa.md](docs/qa.md).
 
-**Grafici:** Auto, 24 ore, 7/14/30 giorni e il periodo personalizzato mostrano i singoli campioni validi. Lo switch cambia il valore in evidenza sopra tutti i grafici, dall’ultima misura alla media del periodo. Auto adatta la scala allo storico breve e mostra le ultime sette date se lo storico supera sette giorni. I PDF esportano le singole misure del periodo. [Specifiche](design.md#auto-predefinito-e-campioni-singoli).
+**Grafici:** modalità Auto predefinita, scala adattiva e medie per fascia nell’ultima settimana disponibile; le viste manuali restano disponibili. [Specifiche](design.md#auto-predefinito-e-medie-per-fascia).
 
-**Cronologia:** la tabella legge separatamente l’intero archivio, raggruppa le righe per giorno in Europe/Rome e offre il download PDF. I grafici includono anche le misure storiche datate. Su richiesta dell’utente, 141 orari storici sono approssimati e appaiono senza etichetta automatica. Le nuove righe non ricevono automaticamente una data di misura.
+**Grafici e cronologia:** 24 ore mostra i campioni originali; 7/14/30 giorni mostrano medie giornaliere 09:00–18:00 Europe/Rome. La tabella legge separatamente tutta la cronologia e raggruppa le pagine per giorno in Europe/Rome. I grafici includono anche le misure storiche datate; 141 orari inseriti nel database sono approssimati e non sono etichettati automaticamente. Le nuove righe non ricevono automaticamente una data di misura. Sono presenti download PDF dei grafici e della cronologia.
 
 Le verifiche e le correzioni sono registrate nei [verbali](docs/project-review/README.md) e nel [registro correzioni](CORRECTIONS.md), con data e ambito di ciascuna prova.
 

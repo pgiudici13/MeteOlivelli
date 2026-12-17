@@ -1,4 +1,4 @@
-import { isSuspect, metrics, observationTime } from './weather.ts'
+import { isSuspect, metrics } from './weather.ts'
 import type { Measurement, Metric } from './weather.ts'
 
 const calendar = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -18,12 +18,6 @@ export function dayKey(time: number) {
   return `${parts.year}-${parts.month}-${parts.day}`
 }
 
-function stationStatisticTime(row: Measurement, until: number) {
-  if (row.entry_method === 'manual' || (row.acquisition_kind !== 'live' && row.acquisition_kind !== 'historical')) return null
-  const time = Date.parse(observationTime(row) ?? '')
-  return Number.isFinite(time) && time <= until ? time : null
-}
-
 /** Campioni reali, datati e validi; la raccolta parziale non viene completata artificialmente. */
 export function collectDailyStatistics(rows: Measurement[], serverUntil: string): { days: DayStatistics[]; today: string; month: string } {
   const now = Date.parse(serverUntil)
@@ -31,8 +25,12 @@ export function collectDailyStatistics(rows: Measurement[], serverUntil: string)
   type Acc = { sum: number; count: number; minimum: number; maximum: number; hours: Set<number> }
   const grouped = new Map<string, { first: number; last: number; metrics: Partial<Record<Metric, Acc>> }>()
   for (const row of rows) {
-    const time = stationStatisticTime(row, now)
-    if (time === null) continue
+    if (row.entry_method === 'manual') continue
+    if (!['live', 'historical'].includes(row.acquisition_kind ?? '')) continue
+    const stamp = row.measured_at ?? row.captured_at
+    if (!stamp) continue
+    const time = Date.parse(stamp)
+    if (!Number.isFinite(time) || time > now) continue
     const key = dayKey(time)
     const entry = grouped.get(key) ?? { first: time, last: time, metrics: {} }
     let valid = false
@@ -108,8 +106,10 @@ export function collectRangeStatistics(rows: Measurement[], range: { start: numb
   const grouped: Partial<Record<Metric, Acc>> = {}
   let samples = 0
   for (const row of rows) {
-    const time = stationStatisticTime(row, now)
-    if (time === null || time < range.start || time > range.end) continue
+    if (row.entry_method === 'manual') continue
+    if (!['live', 'historical'].includes(row.acquisition_kind ?? '')) continue
+    const time = Date.parse(row.measured_at ?? row.captured_at ?? '')
+    if (!Number.isFinite(time) || time < range.start || time > range.end || time > now) continue
     let any = false
     for (const metric of metrics) {
       const value = row[metric.key]

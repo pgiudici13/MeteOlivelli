@@ -27,18 +27,14 @@ export function buildGraphsDocument(rows: Measurement[], period: ChartMode, unti
         stack: [
           { text: `${chart.metric.name} · ${displayUnit(chart.metric.key)}`, style: 'heading', margin: [0, 5, 0, 1] },
           { svg: chart.svg, width: 735, height: 296, margin: [0, 0, 0, 0] },
-          { text: chart.pointCount ? `${chart.pointCount} campioni validi · min ${formatValue(chart.minimum, chart.metric.key)} ${displayUnit(chart.metric.key)} · max ${formatValue(chart.maximum, chart.metric.key)} ${displayUnit(chart.metric.key)}` : 'Nessun valore valido da tracciare nel periodo.', style: 'caption' },
+          { text: chart.pointCount ? `${chart.averaged ? `${chart.pointCount} ${period === 'auto' ? 'medie per fascia' : 'medie giornaliere'} da ${chart.sampleCount} campioni validi` : `${chart.pointCount} campioni validi`} · ${chart.minimum === null ? 'nessun valore' : `min ${formatValue(chart.minimum, chart.metric.key)} ${displayUnit(chart.metric.key)} · max ${formatValue(chart.maximum!, chart.metric.key)} ${displayUnit(chart.metric.key)}`}` : 'Nessun valore valido da tracciare nel periodo.', style: 'caption' },
           { text: `Provenienza dei campioni tracciati: ${chart.provenance}.`, style: 'caption' },
-          ...(chart.hasSynthetic ? [{ text: 'Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.', style: 'caption' }] : []),
           ...(chart.note ? [{ text: chart.note, style: 'caption' }] : []),
         ],
         unbreakable: true,
         margin: [0, 0, 0, 7],
       })),
-      { text: [
-        'Ogni punto mostra un singolo campione valido al suo orario in Europe/Rome, in qualsiasi periodo. ',
-        'Valori assenti o sospetti interrompono la linea.',
-      ], style: 'footnote', margin: [0, 4, 0, 0] },
+      { text: customRange ? 'Intervallo personalizzato: campioni originali inclusi tra gli estremi selezionati. Valori assenti o sospetti interrompono la linea; non vengono interpolati.' : 'Per 7, 14 e 30 giorni il grafico mostra le medie giornaliere dei campioni validi acquisiti tra le 09:00 e le 18:00 (Europe/Rome). Auto adatta la rappresentazione alla disponibilità dei dati. Valori assenti o segnalati come probabili errati interrompono la linea; non vengono interpolati. I campioni originali restano consultabili nella cronologia del sito.', style: 'footnote', margin: [0, 4, 0, 0] },
     ],
     styles: {
       title: { fontSize: 17, bold: true },

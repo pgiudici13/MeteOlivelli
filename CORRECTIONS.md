@@ -7,9 +7,12 @@ Priorità: alta (perdita dati/accesso indebito/blocco), media (funzione comprome
 
 ## COR-060 — Misurazioni non caricate sui browser per Windows 7
 
-- **Stato:** corretto localmente il 17 dicembre 2026; verifica su PC Windows 7 reale da completare.
+- **Stato:** correzione inclusa in `1e58475`; verifica su PC Windows 7 reale da completare.
 - **Prova e impatto:** l’utente segnala che il sito si apre ma le misurazioni non compaiono su computer con Windows 7. In `src/weather.ts` la lettura usava `AbortSignal.any` e `AbortSignal.timeout`; `AbortSignal.any` manca su Chrome/Edge 109, ultimi browser per Windows 7, e su Firefox 115. La richiesta delle misure fallisce mentre il resto della pagina può aprirsi. Il messaggio “Deprecated API for given entry type” riguarda `PerformanceObserver` e non è la causa del blocco.
 - **Correzione e verifica:** aggiunto un helper con `AbortController`, timer e listener, con pulizia; test Node per scadenza, annullamento, pulizia e lettura senza le due API native. Build con target Chrome/Edge 109, Firefox 115 e Safari 15. Test frontend, build, lint e budget superati; anteprima locale con API reale mostra la misura. Sui browser senza i tipi di prestazione richiesti Speed Insights non viene caricato. Collaudo sul PC della scuola e verifica del messaggio in produzione restano da fare.
+
+- **Riscontro in Chrome:** in Chrome corrente, il sito pubblico ha ricevuto sei risposte HTTP 200 dall’endpoint delle misurazioni e ha mostrato i tre grafici. Rimuovendo solo `AbortSignal.any()` prima dell’avvio, la Home ha risposto HTTP 200 ma il browser non ha inviato richieste all’endpoint delle misurazioni e non ha mostrato grafici.
+- **Verifica con il ripristino dei grafici:** in Chrome con dati sintetici e senza `AbortSignal.any` e `AbortSignal.timeout`, le misure dei grafici e i filtri 7 giorni, 24 ore e personalizzato risultano disponibili.
 
 ## COR-061 — Animazioni pesanti senza impostazione locale
 

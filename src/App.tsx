@@ -17,7 +17,7 @@ import { formatTime, formatValue, getFreshness, groupHistoryByLocalDay, isSuspec
 import type { Measurement, ChartMode } from './weather.ts'
 import { describeWeatherChange } from './weather-summary.ts'
 import { measurementAge } from './measurement-age.ts'
-import { readChartLink, readRomeChartRange, romeDateTimeValue } from './chart-links.ts'
+import { localDateTimeValue, readChartLink } from './chart-links.ts'
 import { browserChartPreference, isMetric, orderedMetrics, rememberBrowserChartPreference } from './chart-preferences.ts'
 import { metricExplanations } from './metric-explanations.ts'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
@@ -170,11 +170,10 @@ function App() {
 
   const initialChartLink = useMemo(() => readChartLink(window.location.search), [])
   const [period, setPeriod] = useState<ChartMode>(initialChartLink.period)
-  const [customStart, setCustomStart] = useState(() => initialChartLink.customRange ? romeDateTimeValue(initialChartLink.customRange.start) : '')
-  const [customEnd, setCustomEnd] = useState(() => initialChartLink.customRange ? romeDateTimeValue(initialChartLink.customRange.end) : '')
+  const [customStart, setCustomStart] = useState(() => initialChartLink.customRange ? localDateTimeValue(initialChartLink.customRange.start) : '')
+  const [customEnd, setCustomEnd] = useState(() => initialChartLink.customRange ? localDateTimeValue(initialChartLink.customRange.end) : '')
   const [customRange, setCustomRange] = useState<{ start: number; end: number } | null>(initialChartLink.customRange)
   const [customError, setCustomError] = useState('')
-  const [showAverage, setShowAverage] = useState(initialChartLink.showAverage ?? false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pdfMessage, setPdfMessage] = useState('')
   const [historyPdfBusy, setHistoryPdfBusy] = useState(false)
@@ -186,7 +185,6 @@ function App() {
   const completeHistory = useCompleteHistory(data.latestLoaded ? JSON.stringify([data.latest, data.invalidLatestTime]) : null)
   const latest = useMemo(() => data.latest ? displayMeasurement(data.latest) : null, [data.latest])
   const displayHistory = useMemo(() => completeHistory.rows.map(displayMeasurement), [completeHistory.rows])
-  const averageData = showAverage ? { rows: displayHistory, until: data.serverUntil, loading: completeHistory.loading, error: completeHistory.error } : undefined
   const matchingHistory = data.period === queryPeriod && data.anchorToLatest === (period === 'auto')
   const historyLoading = !matchingHistory || !data.historyLoaded
   const rows = useMemo(() => matchingHistory ? data.history.map(displayMeasurement) : [], [matchingHistory, data.history])
@@ -206,22 +204,16 @@ function App() {
 
   function applyCustomRange(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const range = readRomeChartRange(customStart, customEnd)
-    if (!range) {
+    const start = new Date(customStart).getTime()
+    const end = new Date(customEnd).getTime()
+    const now = Date.now()
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || end > now || now - start > 30 * 24 * 3600000) {
       setCustomError('Scegli un intervallo valido, nel passato, compreso negli ultimi 30 giorni.')
       return
     }
     setCustomError('')
     setPeriod('30g')
-    setCustomRange(range)
-    setShowAverage(false)
-  }
-
-  function selectPeriod(next: ChartMode) {
-    if (customRange || next !== period) setShowAverage(false)
-    setPeriod(next)
-    setCustomRange(null)
-    setCustomError('')
+    setCustomRange({ start, end })
   }
 
   async function downloadGraphsPdf() {
@@ -291,8 +283,8 @@ function App() {
           </div>
           <p className="instrument-time">{translate(!latestLoaded ? 'Connessione alle misure…' : latestError ? 'Aggiornamento non riuscito · eventuale valore conservato' : latest ? latest.entry_method === 'manual' ? `Inserita manualmente · misurata ${formatTime(latest.measured_at)}` : `Acquisizione PC · ${formatTime(latest.captured_at)}` : 'La prima misura della stazione non è ancora arrivata')}</p>
           {translate(nextExpectedMeasurement && Number.isFinite(nextExpectedMeasurement.getTime()) && <p className="next-measurement-note">{translate(`Prossima misurazione attesa: ${new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(nextExpectedMeasurement)} · cadenza di 3 ore`)}</p>)}
-          <HistoryChart shareable={false} period={period} until={data.windowUntil} customRange={customRange} averageData={averageData} metric={metrics[0]} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />
-          <div className="instrument-footer"><span><span className="signal-mark" aria-hidden="true" />{translate(" Grafico · ")}{translate(customRange ? 'Personalizzato' : periods.find(item => item.value === period)?.label)}</span><a href="#history-title">{translate("Cambia periodo ↗")}</a></div>
+          <HistoryChart shareable={false} period={period} until={data.windowUntil} customRange={customRange} metric={metrics[0]} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />
+          <div className="instrument-footer"><span><span className="signal-mark" aria-hidden="true" />{translate(" Grafico · ")}{translate(periods.find(item => item.value === period)?.label)}</span><a href="#history-title">{translate("Cambia periodo ↗")}</a></div>
         </section></Reveal>
       </div>
       <SkyErrorBoundary><Suspense fallback={null}><WeatherScene /></Suspense></SkyErrorBoundary>
@@ -341,23 +333,18 @@ function App() {
         <p className="eyebrow section-index">{translate("02 / Archivio della stazione")}</p>
         <h2 id="history-title">{translate("Andamento delle misure")}</h2>
         <p className="secondary">{translate(rows.length ? `${rows.length} campioni caricati.` : 'Esplora come sono cambiate le misure nel tempo.')}{translate(" Orari locali italiani.")}</p>
-        <div className="period-picker" role="group" aria-label={translate("Periodo dello storico")}>{translate(periods.map(item => <button key={item.value} aria-pressed={!customRange && period === item.value} onClick={() => selectPeriod(item.value)}>{translate(item.label)}</button>))}</div>
+        <div className="period-picker" role="group" aria-label={translate("Periodo dello storico")}>{translate(periods.map(item => <button key={item.value} aria-pressed={!customRange && period === item.value} onClick={() => { setPeriod(item.value); setCustomRange(null); setCustomError('') }}>{translate(item.label)}</button>))}</div>
         <details className="custom-period-disclosure">
           <summary>{translate("Intervallo personalizzato")} <span aria-hidden="true" className="disclosure-chevron">⌄</span></summary>
         <form className="custom-period" onSubmit={applyCustomRange}>
           <label>{translate("Da ")}<input type="datetime-local" value={customStart} onChange={event => setCustomStart(event.target.value)} required /></label>
           <label>{translate("A ")}<input type="datetime-local" value={customEnd} onChange={event => setCustomEnd(event.target.value)} required /></label>
           <button type="submit">{translate("Applica intervallo")}</button>
-          {translate(customRange && <button type="button" onClick={() => selectPeriod('auto')}>{translate("Torna ad Auto")}</button>)}
+          {translate(customRange && <button type="button" onClick={() => { setCustomRange(null); setPeriod('auto') }}>{translate("Torna ad Auto")}</button>)}
           {translate(customError && <p role="alert">{translate(customError)}</p>)}
-          <p className="small">{translate("Fino a 30 giorni recenti. Gli orari sono in Europe/Rome e l’ultimo minuto è incluso per intero.")}</p>
+          <p className="small">{translate("Fino a 30 giorni recenti; i grafici personalizzati mostrano i campioni originali.")}</p>
         </form>
         </details>
-        <button type="button" className="chart-display-switch" role="switch" aria-checked={showAverage} aria-label={translate('Media del periodo')} onClick={() => setShowAverage(previous => !previous)}>
-          <span className="chart-switch-samples" aria-hidden="true">{translate('Singole misure')}</span>
-          <span className="chart-switch-track" aria-hidden="true" />
-          <span className="chart-switch-average" aria-hidden="true">{translate('Media del periodo')}</span>
-        </button>
         <div className="pdf-export-controls">
           <button type="button" onClick={() => void downloadGraphsPdf()} disabled={pdfBusy} aria-busy={pdfBusy}>{translate(pdfBusy ? 'Preparazione PDF…' : `Scarica PDF dei grafici · ${customRange ? 'Personalizzato' : periods.find(item => item.value === period)?.label}`)}</button>
           <p role="status" aria-live="polite">{translate(pdfMessage)}</p>
@@ -368,12 +355,12 @@ function App() {
           </select>
         </label>
         <p className="small">{translate("La scelta viene ricordata solo su questo dispositivo. Tutti e tre i grafici restano disponibili.")}</p>
-        <div className="chart-grid" aria-busy={historyLoading}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} averageData={averageData} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
-        <p className="small">{translate('Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.')}</p>
-        <details className="chart-methodology"><summary>{translate("Come leggere i grafici")}</summary>
-          <p>{translate("Ogni punto mostra un singolo campione valido al suo orario in Europe/Rome, in qualsiasi periodo.")}</p>
-          <p>{translate("La media usa le misure valide dei sensori del periodo, come nel confronto con le osservazioni manuali.")}</p>
-          <p>{translate("Auto adatta l’asse allo storico breve. Se lo storico supera sette giorni, mostra le ultime sette date di calendario.")}</p>
+        <div className="chart-grid" aria-busy={historyLoading}>{translate(orderedMetrics(firstChart).map(metric => <HistoryChart period={period} until={data.windowUntil} customRange={customRange} key={metric.key} metric={metric} rows={rows} loading={historyLoading} error={historyError && !historyLoading} />))}</div>
+        <p className="small">{translate("Punti pieni e linea continua: misure della stazione. Punti vuoti e linea tratteggiata: dati modellistici o sintetici, comprese le ricostruzioni Open-Meteo; non sono misure della stazione.")}</p>
+        <details className="chart-methodology"><summary>{translate("Come leggere i grafici e le medie")}</summary>
+          <p>{translate("La vista di 24 ore mostra tutti i campioni. Le viste da 7, 14 e 30 giorni mostrano medie giornaliere dei campioni validi acquisiti fra le 09:00 e le 18:00 (Europe/Rome).")}</p>
+          <p>{translate("In Auto, lo storico breve mostra i campioni originali; oltre 7 giorni mostra le medie per fascia dell’ultima settimana disponibile. Un intervallo personalizzato e la cronologia mostrano i campioni originali.")}</p>
+          <p>{translate("Nelle medie di ciascuna fascia si usano le misure della stazione quando disponibili; altrimenti si possono usare dati modellistici. I dati modellistici non entrano nelle statistiche o nei record della stazione.")}</p>
           <p>{translate("Misure assenti o indicate come «probabili errate» interrompono il tracciato. Rimangono consultabili nella cronologia.")}</p>
         </details>
       </section></Reveal>

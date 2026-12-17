@@ -1,5 +1,7 @@
 # Frontend — stato e verifiche
 
+> **Ripristino locale richiesto:** grafici e PDF tornano al comportamento del commit `66acf5e`. Le viste 7, 14 e 30 giorni mostrano le medie diurne, Auto usa le medie per fascia quando lo storico supera sette giorni e il filtro personalizzato mostra i campioni originali. Il ripristino include la correzione Windows 7 di `1e58475`. I resoconti sotto documentano le verifiche delle revisioni precedenti.
+
 > **17 dicembre 2026, modifica locale — compatibilità e animazioni:** le misurazioni non dipendono più da `AbortSignal.any`/`AbortSignal.timeout`, assenti su Chrome/Edge 109 (ultimi per Windows 7). Un helper con `AbortController` e timer annulla la richiesta dopo 10 secondi o su richiesta della pagina. La build usa come base Chrome/Edge 109, Firefox 115 e Safari 15. Il rilevatore `src/capabilities.ts` controlla API reali, preferenza del sistema, risparmio dati, tipo di connessione, memoria e core disponibili: in automatico riduce le animazioni su browser senza animazioni, dispositivi deboli o reti lente. Nel footer condiviso, il selettore “Animazioni: auto / Riduci animazioni / Animazioni normali” salva la scelta e prevale sull’automatico; la modalità è impostata prima del disegno e aggiornata durante la visita. Speed Insights viene caricato solo se il browser dichiara i tipi di prestazione richiesti. Verifiche: build, lint, budget, 207 test frontend; anteprima locale con API reale, misura visibile e interruttore che porta transizioni e cielo a nessuna animazione. Non verificati: PC Windows 7 reale, messaggio Speed Insights in produzione e collaudo con API native rimosse in browser (coperto da test Node).
 
 > **17 dicembre 2026, modifica locale:** tutti i grafici e i PDF tracciano i singoli campioni validi al loro orario. Le medie per fascia di Auto e le medie diurne dei periodi manuali appartengono alle versioni precedenti.
@@ -35,7 +37,7 @@ La suite `npm run check` è passata: build/lint, budget iniziale, 167 test front
 
 La sezione di confronto combinato è stata rimossa; i tre grafici singoli seguono subito “Le ultime misure”. Il riflesso al bordo segue il puntatore su pannelli, schede, collegamenti, pulsanti e controlli, un solo bersaglio alla volta; touch escluso.
 
-I grafici e i relativi PDF preferiscono `measured_at` e, quando manca, usano `captured_at` (ora di acquisizione sul PC). L’asse e le etichette dichiarano questa distinzione. Le righe prive di entrambi gli orari restano escluse. L’ancoraggio Auto usa l’orario attestato disponibile.
+I grafici e i relativi PDF preferiscono `measured_at`; quando manca usano `captured_at` (ora di acquisizione sul PC) così che le osservazioni registrate non spariscano dalla serie. L’asse e le etichette dichiarano questa distinzione; `received_at` non viene usato come orario della misura. Le righe prive di entrambi gli orari restano escluse. L’ancoraggio Auto usa l’orario attestato disponibile. I campioni aggregati mantengono la regola corrente delle medie e dichiarano che i punti sono collocati al centro della giornata/fascia.
 
 ## Vista ingrandita dei grafici — revisione locale 28 ottobre 2026
 
@@ -162,18 +164,24 @@ Correzione locale del glitch al refresh segnalato dall’utente: rivelazione SVG
 
 **Verifiche della revisione locale dei grafici:** `npm run check` superato (20 Node, 41 Deno, 21 Python) e 13 scenari browser, inclusa progressione lineare al 50% e separatori settimanali. Screenshot di collaudo aggiornati in `docs/factory-verification/`; nessun nuovo commit, push o deploy eseguito per questa revisione.
 
-## Auto e periodi manuali
+## Auto e aggregazione locale
 
 La selezione iniziale è Auto. Il feed grafici usa la lettura 30g con `until` ancorato all’ultima acquisizione disponibile, per rendere consultabili anche i campioni di una stazione ferma da mesi senza dichiararne freschezza. La cronologia completa è caricata da `useCompleteHistory`, indipendente dai filtri e dal polling dei grafici. Il caricamento Auto legge prima latest e poi lo storico ancorato; il polling invariato non ricarica la serie. Le viste manuali mantengono la finestra server attuale e le richieste iniziali indipendenti.
 
-In `src/chart.ts`, Auto adatta l’asse al primo e all’ultimo campione se lo storico copre fino a sette giorni, con una finestra minima di un’ora. Se lo storico è più lungo, Auto mostra tutti i campioni validi delle ultime sette date di calendario in Europe/Rome, inclusi i cambi d’ora. I campioni modellistici mantengono un punto distinto anche quando sono presenti misure fisiche nella stessa giornata.
+In `src/chart.ts`, lo storico caricato di durata ≤7 giorni resta grezzo e l’asse ne segue l’estensione; oltre sette giorni viene derivata l’ultima settimana di calendario con tre medie aritmetiche per giorno: 00–12, 12–17, 17–24. Sono usati solo i valori validi per campo; nessuna fascia vuota viene interpolata o trasformata in zero. Campioni live e di prova non contribuiscono alla stessa media. Se sono disponibili live, Auto li privilegia. Il feed dei grafici conserva gli originali dei 30 giorni letti; la tabella Cronologia usa invece la lettura completa separata. Nessuna media diventa una misura o viene inviata al database. Tooltip con fascia e numero di contributi, titolo “Ultima media” e riepilogo accessibile dichiarano l’aggregazione.
 
-Le viste 24 ore, 7, 14 e 30 giorni mostrano tutti i campioni validi, a qualsiasi ora della finestra mobile ancorata al server. Per 14 giorni la UI legge 30g e ritaglia localmente. L’intervallo personalizzato è interpretato in Europe/Rome e comprende l’intero minuto finale. Nel passaggio all’ora legale vengono rifiutati gli orari inesistenti. All’ora solare si usa la prima occorrenza per l’inizio e la seconda per la fine quando il minuto si ripete. Un campione nullo o sospetto per la grandezza scelta interrompe la linea delle singole misure.
+Nelle viste manuali, 24 ore mantiene tutti i campioni originali. 7, 14 e 30 giorni mostrano una media giornaliera dei campioni validi acquisiti dalle 09:00 incluse alle 18:00 escluse in Europe/Rome. Una giornata senza valori validi interrompe la linea; la cronologia conserva sempre i campioni originali. L’API non espone una finestra 14g: la UI legge 30g e limita localmente la serie agli ultimi 14 giorni ancorati all’orario server.
 
-Lo switch “Media del periodo” è spento all’apertura e al cambio di periodo. Sostituisce l’ultima misura in evidenza sopra ogni grafico con la media aritmetica della grandezza nel periodo. Curva, scala e punti restano quelli delle singole misure. Puntatore, tocco e tastiera mostrano il valore del punto selezionato. La media usa lo stesso archivio e gli stessi criteri delle osservazioni manuali, compresa la correzione di visualizzazione della temperatura ed esclusione di valori sintetici, sospetti e inseriti a mano. La vista ingrandita e il collegamento al grafico conservano la selezione. I PDF esportano le singole misure del periodo.
+Dati raw e medie hanno punti del grafico distinti dal tipo `Measurement`. I centri delle fasce servono al posizionamento sul grafico e non sono orari di misura. Le sette date e le fasce rispettano Europe/Rome e il cambio d’ora. Maschera lineare accelerata a 700 ms dopo 60 ms; ingressi generali a 420 ms.
+
+**Verifica Auto locale:** `npm run check` superato (26 Node, 41 Deno, 21 Python), 14 scenari browser superati, inclusi Auto predefinito, 21 medie per fascia su serie lunga e cronologia originale. Resta una modifica locale non pubblicata.
+
+
+### Verifiche delle revisioni successive
+
+Nel rilascio `e52e5e9`, Chrome ha selezionato gli stessi otto campioni per il 16 dicembre 2026 con i fusi Europe/Rome e UTC. Medie dei grafici, statistiche dell’intervallo e osservazioni manuali coincidevano per tutte e tre le grandezze. Lo switch risultava spento all’apertura e dopo la scelta di un altro periodo. [Deploy Vercel](https://vercel.com/pedro13-projects/meteolivelli/8vrkXAw1JSo7XPfHZkRYXUYR1LJM).
 
 Verifica locale del 17 dicembre 2026 con fixture sintetiche: 198 test frontend superati, inclusi confini delle finestre, cambio d’ora, provenienza e coerenza con il PDF. Chrome ha mostrato i punti distinti nei cinque periodi predefiniti e nella vista ingrandita. Verificati anche la pagina Informazioni e il download PDF.
-
 
 ## Correzione Auto e riepilogo hero — 23 ottobre 2026
 
@@ -224,7 +232,7 @@ Verifiche locali: `npm run build`, `npm run lint`, 41 test frontend e `git diff 
 
 ## Esportazione PDF
 
-La sezione Archivio offre “Scarica PDF dei grafici” per il periodo selezionato. Al clic il browser rilegge lo storico aggiornato. In Auto legge prima l’ultimo campione e usa il suo orario come riferimento. Il documento usa `prepareChart`, come la UI, per tracciare i singoli campioni in tre grafici vettoriali. Il PDF indica periodo, istante di generazione, conteggio dei campioni, minimo, massimo e provenienza. Le temperature nel PDF usano il valore memorizzato.
+La sezione Archivio offre “Scarica PDF dei grafici” per il periodo selezionato. Al clic il browser rilegge lo storico aggiornato; Auto legge prima l’ultimo campione e ancora i dati al suo `measured_at`. Il documento usa `prepareChart`, come la UI: tre grafici vettoriali con unità e finestre coerenti, medie 09:00–18:00 per 7/14/30 giorni e interruzioni sui dati null/sospetti. Per i grafici aggregati dichiara sia il numero delle medie disegnate sia i campioni validi da cui derivano. Il PDF annota istante di generazione, periodo e regole di lettura.
 
 La sezione Cronologia offre “Scarica PDF della cronologia completa”. Al clic ripete `readAllHistory`, completa tutte le pagine `period=all` e rifiuta errori o cursori incoerenti prima di creare il file. La tabella A4 orizzontale contiene una riga per campione, intestazione ripetuta, acquisizione sul PC, misura fisica, ricezione server e temperatura/umidità/pressione. Null, probabili errori e campioni `SINTETICO` sono indicati; i campioni senza acquisizione usano la ricezione solo per l’ordinamento e non la presentano come ora di misura. La generazione avviene nel browser sul contenuto appena letto; nessun file è salvato sul server.
 
@@ -353,7 +361,7 @@ variabile 5,19 e 2,03 s. I quattro report prima/dopo sono riassunti nel verbale:
 COR-015 resta aperto, mentre il risparmio di 279.980 byte sul font è verificato.
 # Aggiornamento grafici (27 ottobre 2026)
 
-Il filtro personalizzato copre al massimo gli ultimi 30 giorni e usa gli orari locali immessi dall’utente. Il PDF dello stesso intervallo riepiloga conteggio, minimo e massimo dei campioni validi.
+I grafici espongono statistiche e variazione dei punti disponibili, con media ponderata nel caso di aggregazioni. Il filtro personalizzato copre al massimo gli ultimi 30 giorni, usa gli orari locali immessi dall'utente e restituisce sempre campioni originali. L'esportazione del filtro selezionato resta esclusivamente PDF. La nuova logica è verificata con test unitari; la prova visuale su dispositivi reali resta separata.
 
 # Sintesi delle osservazioni (27 ottobre 2026)
 

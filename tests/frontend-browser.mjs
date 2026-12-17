@@ -61,10 +61,9 @@ try {
     if (failure) return route.abort('internetdisconnected')
     const url = new URL(route.request().url())
     const history = url.searchParams.get('view') === 'history'
-    const basis = url.searchParams.get('basis') ?? 'captured_at'
     if (history) historyCalls++
-    const items = history ? url.searchParams.get('period') === '7g' ? [] : fixtureRows.filter(row => row[basis]) : [latest]
-    await route.fulfill({ json: { ...pageData(items, basis), until: url.searchParams.get('until') ?? pageData(items).until } })
+    const items = history ? url.searchParams.get('period') === '7g' ? [] : fixtureRows : [latest]
+    await route.fulfill({ json: { ...pageData(items), until: url.searchParams.get('until') ?? pageData(items).until } })
   })
   const page = await context.newPage()
   attachErrors(page)
@@ -84,32 +83,24 @@ try {
     assert.equal(await page.getByRole('status').first().textContent(), 'Freschezza non determinabile')
     await markSynthetic(page)
   })
-  await check('Auto predefinito: campioni singoli nelle ultime sette date di calendario', async () => {
+  await check('Auto predefinito: intervallo breve e medie settimanali senza cambiare i campioni', async () => {
     assert.equal(await page.getByRole('button', { name: 'Auto', exact: true }).getAttribute('aria-pressed'), 'true')
     const originalRows = fixtureRows
     const originalLatest = latest
     try {
-      fixtureRows = Array.from({ length: 45 * 4 }, (_, index) => record(index, {
-        captured_at: new Date(Date.UTC(2026, 8, 8 + Math.floor(index / 4), [0, 6, 12, 18][index % 4])).toISOString(),
-        temperature_c: 10 + index % 4,
+      fixtureRows = Array.from({ length: 45 * 3 }, (_, index) => record(index, {
+        captured_at: new Date(Date.UTC(2026, 8, 8 + Math.floor(index / 3), [0, 12, 18][index % 3])).toISOString(),
+        temperature_c: 10 + index % 3,
       }))
       latest = fixtureRows.at(-1)
       const auto = await context.newPage()
       await auto.goto(base)
-      await auto.locator('.hero-instrument .chart-point').first().waitFor()
+      await auto.locator('.chart-average-label').first().waitFor()
       await auto.locator('.history-table tbody tr').first().waitFor()
-      assert.equal(await auto.locator('.hero-instrument .chart-point').count(), 28)
-      assert.match(await auto.locator('.hero-instrument .chart-point title').first().textContent(), /02:00/)
-      assert.equal(await auto.locator('.history-table tbody tr').count(), 4)
-      const chart = auto.locator('.chart-grid #chart-temperature_c')
-      const coordinates = () => chart.locator('.chart-point').evaluateAll(points => points.map(point => [point.getAttribute('cx'), point.getAttribute('cy')]))
-      const before = await coordinates()
-      await auto.getByRole('switch', { name: 'Media del periodo' }).click()
-      await auto.waitForFunction(() => document.querySelector('#chart-temperature_c .chart-value')?.textContent.includes('8,5 °C'))
-      assert.deepEqual(await coordinates(), before)
-      await chart.locator('.chart-point').first().hover()
-      assert.equal(await chart.locator('.chart-value-pill text').textContent(), '7,0 °C')
-      assert.match(await chart.locator('.chart-value').textContent(), /8,5 °C/)
+      assert.equal(await auto.locator('.hero-instrument .chart-point').count(), 21)
+      assert.match(await auto.locator('.chart-period-note').first().textContent(), /medie per fascia 00–12/)
+      assert.match(await auto.locator('.chart-point title').first().textContent(), /media di/)
+      assert.equal(await auto.locator('.history-table tbody tr').count(), 3)
       await auto.close()
     } finally { fixtureRows = originalRows; latest = originalLatest }
   })

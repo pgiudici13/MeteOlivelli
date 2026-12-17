@@ -350,6 +350,8 @@ La mancanza del CSV non blocca setup, disegno concettuale, struttura e verifiche
 
 ### UI-01 — Costruire la dashboard italiana essenziale
 
+- [x] **Ripristino locale del comportamento originale dei grafici.** Rimosso lo switch della media e ripristinate le aggregazioni di `66acf5e`, con la compatibilità Windows 7 di `1e58475`. `npm run check` superato con 203 test frontend, 59 backend e 28 uploader. In Chrome con fixture sintetiche e senza `AbortSignal.any` e `AbortSignal.timeout`, le misure si caricano e lo switch della media è assente. Verificate media a 7 giorni e letture singole a 24 ore e nel filtro personalizzato. Il ripristino dei grafici è locale.
+
 - [x] **Andamento con la media attiva, modifica locale.** Lo switch alterna ultima misura e media sopra i grafici. Le serie e i valori dei singoli punti restano consultabili. `npm run check` superato con 201 test frontend, 59 backend e 28 uploader. In Chrome con dati sintetici verificati i tracciati invariati nei quattro grafici e le misure selezionabili con puntatore e tastiera, anche nella vista ingrandita.
 
 - [x] **Fuso e media generale dei grafici, modifica locale.** Il periodo personalizzato è letto in Europe/Rome. Lo switch animato parte spento per ogni nuovo intervallo e sincronizza tutti i grafici. La media di una giornata usa i criteri delle osservazioni manuali. `npm run check` superato con 201 test frontend, 59 backend e 28 uploader. In Chrome a 320 px con dati sintetici verificati i fusi Europe/Rome e UTC, il confronto numerico, la vista ingrandita e il movimento ridotto.
