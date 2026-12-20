@@ -1,5 +1,12 @@
 /** Testi di presentazione; chiavi italiane, segnaposto numerati. */
 export default {
+  "Stima Open-Meteo": "Open-Meteo estimate",
+  "Osservazioni della scuola e stime Open-Meteo per le righe incomplete.": "School observations and Open-Meteo estimates for incomplete entries.",
+  "Condizioni meteo temporaneamente non disponibili.": "Weather conditions temporarily unavailable.",
+  "Nessuna condizione meteo disponibile.": "No weather conditions available.",
+  "Data e ora": "Date and time",
+  "Fenomeno": "Phenomenon",
+  "Medie delle giornate con osservazioni manuali. Il numero indica quante medie giornaliere contribuiscono.": "Averages for days with manual observations. The count shows how many daily averages contribute.",
   "Grafico ·": "Chart ·",
   "Punti vuoti e tratti tratteggiati: dati modellistici o sintetici, non misure della stazione.": "Hollow points and dashed lines: modelled or synthetic data, not station observations.",
   "Asse orizzontale: ora della misura, acquisizione PC o orario modellistico, Europe/Rome.": "Horizontal axis: measurement, PC capture or model time, Europe/Rome.",

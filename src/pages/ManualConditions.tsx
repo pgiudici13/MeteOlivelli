@@ -4,7 +4,7 @@ import { loadWeather, type Weather } from '../sky/weather.ts'
 import { translate } from '../i18n.ts'
 
 type Fields = { observed_at: string; cloud: string; rain: string; wind: string; phenomenon: string | null; phenomenon_detail: string | null }
-type Row = Fields & { id: string }
+type Row = Fields & { id: string; model_provenance?: string | null }
 type Props = { password: string; endpoint: string }
 class AdminApiError extends Error {
   readonly status: number
@@ -94,6 +94,6 @@ export function ManualConditions({ password, endpoint }: Props) {
     </form>
     <p role="status" aria-live="polite">{translate(message)}</p>
     <h3>Osservazioni recenti</h3>
-    {rows === null ? <p>Storico non disponibile o in caricamento.</p> : rows.length === 0 ? <p>Nessuna osservazione da mostrare.</p> : <div className="data-admin-table-wrap"><table><thead><tr><th>Osservata</th><th>Cielo</th><th>Pioggia</th><th>Vento</th><th>Fenomeno osservato</th><th>Azioni</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{new Date(row.observed_at).toLocaleString('it-IT')}</td>{(['cloud', 'rain', 'wind'] as const).map(key => <td key={key}>{choices[key].find(([value]) => value === row[key])?.[1] ?? '—'}</td>)}<td>{row.phenomenon === "altro" ? row.phenomenon_detail : phenomena.find(([value]) => value === row.phenomenon)?.[1] ?? "Non indicato"}</td><td><button type="button" disabled={busy} onClick={() => { setEditing(row); setForm({ observed_at: dateInput(row.observed_at), cloud: row.cloud, rain: row.rain, wind: row.wind, phenomenon: row.phenomenon ?? null, phenomenon_detail: row.phenomenon_detail ?? null }) }}>Modifica</button><button type="button" className="danger-button" disabled={busy} onClick={() => void remove(row)}>Rimuovi</button></td></tr>)}</tbody></table></div>}
+    {rows === null ? <p>Storico non disponibile o in caricamento.</p> : rows.length === 0 ? <p>Nessuna osservazione da mostrare.</p> : <div className="data-admin-table-wrap"><table><thead><tr><th>Osservata</th><th>Cielo</th><th>Pioggia</th><th>Vento</th><th>Fenomeno osservato</th><th>Azioni</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{new Date(row.observed_at).toLocaleString('it-IT')}{row.model_provenance && <><br /><strong>{translate('Stima Open-Meteo')} · {row.model_provenance.slice('Open-Meteo '.length)}</strong></>}</td>{(['cloud', 'rain', 'wind'] as const).map(key => <td key={key}>{choices[key].find(([value]) => value === row[key])?.[1] ?? '—'}</td>)}<td>{row.phenomenon === "altro" ? row.phenomenon_detail : phenomena.find(([value]) => value === row.phenomenon)?.[1] ?? "Non indicato"}</td><td><button type="button" disabled={busy} onClick={() => { setEditing(row); setForm({ observed_at: dateInput(row.observed_at), cloud: row.cloud, rain: row.rain, wind: row.wind, phenomenon: row.phenomenon ?? null, phenomenon_detail: row.phenomenon_detail ?? null }) }}>Modifica</button><button type="button" className="danger-button" disabled={busy} onClick={() => void remove(row)}>Rimuovi</button></td></tr>)}</tbody></table></div>}
   </section>
 }

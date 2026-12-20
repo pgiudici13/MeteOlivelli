@@ -11,3 +11,16 @@ test('lettura delle osservazioni convalida contenuto e segnala errore', async ()
   await assert.rejects(() => readManualConditions(new AbortController().signal, async () => Response.json({ items: [{ ...custom, phenomenon_detail: '' }], next_offset: null })))
   await assert.rejects(() => readManualConditions(new AbortController().signal, async () => new Response(null, { status: 503 })))
 })
+
+test('la lettura opta per le stime e conserva la provenienza del modello', async () => {
+  const item = { observed_at: at, cloud: 'sereno', rain: 'assente', wind: 'calmo', model_provenance: 'Open-Meteo 13:00' }
+  const signal = new AbortController().signal
+  const rows = await readManualConditions(signal, async url => {
+    assert.equal(url.searchParams.get('include_model'), '1')
+    return Response.json({ items: [item], next_offset: null })
+  })
+  assert.deepEqual(rows, [item])
+  await assert.rejects(() => readManualConditions(signal, async () => Response.json({
+    items: [{ ...item, model_provenance: 'Open-Meteo 25:00' }], next_offset: null,
+  })), /Provenienza/)
+})
