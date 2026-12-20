@@ -10,8 +10,13 @@ type Props = { measurements: Measurement[]; serverUntil: string | null; loading:
 type State = { rows: ManualConditions[]; loading: boolean; error: boolean }
 const keys = ['cloud', 'rain', 'wind'] as const
 const labels = { cloud: 'Cielo', rain: 'Intensità precipitazione', wind: 'Vento' }
-function modelLabel(provenance: string) {
-  return `${translate('Stima Open-Meteo')} · ${provenance.slice('Open-Meteo '.length)}`
+function ConditionSource({ row }: { row: ManualConditions }) {
+  return <details className="small">
+    <summary>{translate('Fonte')}</summary>
+    {row.model_provenance
+      ? `${translate('Stima Open-Meteo')} · ${row.model_provenance.slice('Open-Meteo '.length)} · Europe/Rome`
+      : translate('Osservazione manuale')}
+  </details>
 }
 
 export function ManualConditionsSection({ measurements, serverUntil, loading, error }: Props) {
@@ -41,14 +46,14 @@ export function ManualConditionsSection({ measurements, serverUntil, loading, er
   const value = (n: number | undefined, unit: string) => n === undefined ? '—' : `${format(n)} ${unit}`
   return <section className="panel manual-conditions-section" aria-labelledby="manual-conditions-title" aria-busy={state.loading}>
     <h2 id="manual-conditions-title">{translate('Cielo, pioggia e vento')}</h2>
-    <p className="secondary">{translate('Osservazioni della scuola e stime Open-Meteo per le righe incomplete.')}</p>
     {state.loading ? <p role="status">{translate('Caricamento delle osservazioni…')}</p> : state.error ? <p role="status">{translate('Condizioni meteo temporaneamente non disponibili.')}</p> : !latest ? <p role="status">{translate('Nessuna condizione meteo disponibile.')}</p> : <>
-      <p className="small">{latest.model_provenance ? <strong>{modelLabel(latest.model_provenance)}</strong> : translate('Ultima osservazione manuale:')} <time dateTime={latest.observed_at}>{formatTime(latest.observed_at)}</time> · Europe/Rome</p>
+      <p className="small"><time dateTime={latest.observed_at}>{formatTime(latest.observed_at)}</time> · Europe/Rome</p>
       <dl className="manual-conditions-current">{keys.filter(key => key !== 'rain' || latest.phenomenon !== 'nessuna').map(key => <div key={key}><dt>{translate(labels[key])}</dt><dd>{translate(conditionLabels[latest[key]])}</dd></div>)}<div><dt>{translate('Fenomeno')}</dt><dd>{latest.phenomenon === 'altro' ? latest.phenomenon_detail : translate(latest.phenomenon ? conditionLabels[latest.phenomenon] : 'Non indicato')}</dd></div></dl>
+      <ConditionSource row={latest} />
       <details className="manual-conditions-history"><summary>{translate('Cronologia e confronto con i sensori')}</summary>
         <p className="small">{translate('Per ogni osservazione sono indicate le medie delle misure valide della stessa giornata in Europe/Rome. La media di oggi si aggiorna con le nuove misure disponibili; le ore senza campioni non sono stimate. Campioni sintetici e valori sospetti sono esclusi; il trattino indica un dato non disponibile. Il confronto è descrittivo e non dimostra causalità.')}</p>
         {loading ? <p role="status">{translate('Caricamento delle misure per il confronto…')}</p> : error ? <p role="status">{translate('Confronto temporaneamente non disponibile.')}</p> : <>
-          <div className="manual-conditions-table"><table><thead><tr><th>{translate('Data e ora')}</th><th>{translate(labels.cloud)}</th><th>{translate('Fenomeno')}</th>{(['rain', 'wind'] as const).map(key => <th key={key}>{translate(labels[key])}</th>)}<th>{translate('Temperatura media')}</th><th>{translate('Umidità media')}</th><th>{translate('Pressione media')}</th></tr></thead><tbody>{paired.map(({ row, day }, index) => <tr key={`${row.observed_at}-${index}`}><td><time dateTime={row.observed_at}>{formatTime(row.observed_at)}</time>{row.model_provenance && <><br /><strong>{modelLabel(row.model_provenance)}</strong></>}</td><td>{translate(conditionLabels[row.cloud])}</td><td>{row.phenomenon === 'altro' ? row.phenomenon_detail : translate(row.phenomenon ? conditionLabels[row.phenomenon] : 'Non indicato')}</td>{(['rain', 'wind'] as const).map(key => <td key={key}>{key === 'rain' && row.phenomenon === 'nessuna' ? '—' : translate(conditionLabels[row[key]])}</td>)}<td>{day?.metrics.temperature_c ? `${formatValue(day.metrics.temperature_c.average, 'temperature_c')} ${displayUnit('temperature_c')}` : '—'}</td><td>{value(day?.metrics.humidity_pct?.average, '%')}</td><td>{value(day?.metrics.pressure_hpa?.average, 'hPa')}</td></tr>)}</tbody></table></div>
+          <div className="manual-conditions-table"><table><thead><tr><th>{translate('Data e ora')}</th><th>{translate(labels.cloud)}</th><th>{translate('Fenomeno')}</th>{(['rain', 'wind'] as const).map(key => <th key={key}>{translate(labels[key])}</th>)}<th>{translate('Temperatura media')}</th><th>{translate('Umidità media')}</th><th>{translate('Pressione media')}</th></tr></thead><tbody>{paired.map(({ row, day }, index) => <tr key={`${row.observed_at}-${index}`}><td><time dateTime={row.observed_at}>{formatTime(row.observed_at)}</time><ConditionSource row={row} /></td><td>{translate(conditionLabels[row.cloud])}</td><td>{row.phenomenon === 'altro' ? row.phenomenon_detail : translate(row.phenomenon ? conditionLabels[row.phenomenon] : 'Non indicato')}</td>{(['rain', 'wind'] as const).map(key => <td key={key}>{key === 'rain' && row.phenomenon === 'nessuna' ? '—' : translate(conditionLabels[row[key]])}</td>)}<td>{day?.metrics.temperature_c ? `${formatValue(day.metrics.temperature_c.average, 'temperature_c')} ${displayUnit('temperature_c')}` : '—'}</td><td>{value(day?.metrics.humidity_pct?.average, '%')}</td><td>{value(day?.metrics.pressure_hpa?.average, 'hPa')}</td></tr>)}</tbody></table></div>
           <h3>{translate('Riepilogo per condizioni')}</h3><p className="small">{translate('Medie delle giornate con osservazioni manuali. Il numero indica quante medie giornaliere contribuiscono.')}</p>
           <div className="manual-conditions-table"><table><thead><tr><th>{translate('Condizione')}</th><th>{translate('Osservazioni')}</th><th>{translate('Umidità media')}</th><th>{translate('Pressione media')}</th></tr></thead><tbody>{keys.flatMap(key => [...new Set(observed.filter(({ row }) => key !== 'rain' || row.phenomenon !== 'nessuna').map(({ row }) => row[key]))].map(category => {
             const entries = observed.filter(item => item.row[key] === category && (key !== 'rain' || item.row.phenomenon !== 'nessuna'))

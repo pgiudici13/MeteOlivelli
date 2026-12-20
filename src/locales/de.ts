@@ -1,7 +1,8 @@
 /** Testi di presentazione; chiavi italiane, segnaposto numerati. */
 export default {
   "Stima Open-Meteo": "Open-Meteo-Schätzung",
-  "Osservazioni della scuola e stime Open-Meteo per le righe incomplete.": "Beobachtungen der Schule und Open-Meteo-Schätzungen für unvollständige Einträge.",
+  "Fonte": "Quelle",
+  "Osservazione manuale": "Manuelle Beobachtung",
   "Condizioni meteo temporaneamente non disponibili.": "Wetterbedingungen vorübergehend nicht verfügbar.",
   "Nessuna condizione meteo disponibile.": "Keine Wetterbedingungen verfügbar.",
   "Data e ora": "Datum und Uhrzeit",

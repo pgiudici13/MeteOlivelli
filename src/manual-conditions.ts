@@ -1,6 +1,6 @@
 export type ManualConditions = { observed_at: string; cloud: string; rain: string; wind: string; phenomenon?: string | null; phenomenon_detail?: string | null; model_provenance?: string | null }
 export const conditionLabels: Record<string, string> = { nessuna: 'Nessuna', altro: 'Altro', grandine: 'Grandine', pioviggine: 'Pioviggine', pioggia: 'Pioggia', neve: 'Neve', sereno: 'Sereno', poco_nuvoloso: 'Poco nuvoloso', nuvoloso: 'Nuvoloso', coperto: 'Coperto', assente: 'Assente', debole: 'Debole', moderata: 'Moderata', forte: 'Forte', calmo: 'Calmo', moderato: 'Moderato' }
-const modelProvenance = /^Open-Meteo (?:[01][0-9]|2[0-3]):00$/u
+const modelProvenance = /^Open-Meteo (?:[01][0-9]|2[0-3]):[0-5][0-9]$/u
 const endpoint = 'https://pvtzncseisbxaaseqfvo.supabase.co/functions/v1/read-manual-conditions'
 export async function readManualConditions(signal: AbortSignal, fetcher: typeof fetch = fetch): Promise<ManualConditions[]> {
   const all: ManualConditions[] = []

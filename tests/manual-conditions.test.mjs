@@ -13,7 +13,7 @@ test('lettura delle osservazioni convalida contenuto e segnala errore', async ()
 })
 
 test('la lettura opta per le stime e conserva la provenienza del modello', async () => {
-  const item = { observed_at: at, cloud: 'sereno', rain: 'assente', wind: 'calmo', model_provenance: 'Open-Meteo 13:00' }
+  const item = { observed_at: at, cloud: 'sereno', rain: 'assente', wind: 'calmo', model_provenance: 'Open-Meteo 10:40' }
   const signal = new AbortController().signal
   const rows = await readManualConditions(signal, async url => {
     assert.equal(url.searchParams.get('include_model'), '1')
