@@ -909,3 +909,11 @@ Attività di verifica e correzione nelle Fasi 5–8, senza rinumerarle. Commit/p
 - [x] Impostato in build il target minimo Chrome/Edge 109, Firefox 115 e Safari 15; Speed Insights caricato solo con i tipi di prestazione richiesti.
 - [x] Superati build, lint, budget e 207 test frontend (inclusi capacità, timeout, annullamento, fallback senza API native e salvataggio della preferenza). Anteprima locale con API reale: misura visibile; “Riduci animazioni” salva la scelta e porta transizioni e cielo a nessuna animazione.
 - [ ] Collaudo su un PC Windows 7 reale e verifica del messaggio Speed Insights in produzione. Nessuna pubblicazione, modifica a servizi o commit eseguiti.
+
+## Ricostruzione dello storico della stazione — 20 dicembre 2026
+
+- [x] Aggiunte 11 stime Open-Meteo, cinque il 19 e sei il 20 dicembre. Verifica SQL con 11 orari distinti, intervalli di tre ore, tipo `synthetic`, `measured_at` nullo e tre letture fisiche già presenti. L’API pubblica dello storico ha restituito tutte le 11 righe con i valori e il tipo attesi. Metodo e provenienza sono documentati in [docs/backend.md](docs/backend.md#ricostruzione-open-meteo--1920-dicembre-2026).
+
+## Ricostruzione dello storico della stazione — 26 dicembre 2026
+
+- [x] Ricontrollato lo storico dal 19 dicembre e aggiunte 12 stime Open-Meteo dal 24 dicembre alle 23:37 al 26 dicembre alle 08:37 Europe/Rome. Confermate le 30 letture fisiche e le 18 stime già presenti. Lo storico dell’intervallo verificato ha una distanza massima di 3 ore e circa 2 secondi fra campioni consecutivi. L’API pubblica ha restituito i 12 nuovi orari e valori attesi con tipo `synthetic`. Metodo e provenienza in [docs/backend.md](docs/backend.md#ricostruzione-open-meteo--2426-dicembre-2026).

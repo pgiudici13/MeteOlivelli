@@ -424,3 +424,11 @@ La migrazione `20261125143913_manual_conditions_phenomenon` aggiunge alle osserv
 
 
 **Predisposizione locale — rimozione osservazioni:** `DELETE resource=conditions&id=<UUID>` valida password, origine e identificativo e rimuove soltanto la riga indicata; restituisce 404 se assente. Il ruolo server dispone già del privilegio DELETE, negato ai ruoli pubblici. La funzione `manage-measurements` v9 è attiva; DELETE senza password è stato rifiutato con HTTP 401.
+
+### Ricostruzione Open-Meteo — 19–20 dicembre 2026
+
+Su richiesta sono state aggiunte 11 stime allo storico della stazione, dal 19 dicembre alle 09:49 al 20 dicembre alle 15:49 Europe/Rome. Gli orari seguono la cadenza osservata di tre ore al minuto 49. Temperatura a 2 m, umidità relativa a 2 m e pressione al suolo di Pavia sono state interpolate linearmente dai campioni a 15 minuti della [Weather Forecast API di Open-Meteo](https://open-meteo.com/en/docs), senza correzione sui sensori. Il batch `open-meteo-pavia-20261219-20-3h` conserva la richiesta e gli orari dei campioni nel payload. Ogni stima ha tipo `synthetic`, orario modellistico in `captured_at` e `measured_at` nullo.
+
+### Ricostruzione Open-Meteo — 24–26 dicembre 2026
+
+Al nuovo controllo dal 19 dicembre, l’ultima lettura fisica risaliva al 24 dicembre alle 20:37. Sono state aggiunte 12 stime alle fasce scoperte, dal 24 dicembre alle 23:37 al 26 dicembre alle 08:37 Europe/Rome, seguendo la cadenza più recente di tre ore al minuto 37. Le variabili e il metodo di interpolazione dai campioni a 15 minuti restano quelli del recupero precedente. Il batch `open-meteo-pavia-20261224-26-3h` conserva la provenienza Open-Meteo con `acquisition_kind=synthetic` e `measured_at` nullo.
